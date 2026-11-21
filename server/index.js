@@ -734,6 +734,11 @@ function foreignRuleAbstentionText(userQuery, activeLang) {
   if (!asksForeignRule(userQuery)) return null;
   const country = foreignRuleSubject(userQuery);
   const isRoman = activeLang === 'roman_urdu';
+  const isUrdu = activeLang === 'ur';
+  if (isUrdu) {
+    const subject = country ? `یہ سوال ${country} کے اپنے قانون سے متعلق ہے۔` : 'یہ سوال پاکستان کے علاوہ کسی دوسرے ملک کے اپنے قانون سے متعلق ہے۔';
+    return `${subject} انصاف اے آئی کا مستند ذخیرہ صرف پاکستانی قانون اور پاکستانی شہری طریقہ کار پر مبنی ریکارڈز پر مشتمل ہے — اس میں کسی غیر ملکی قانون، عدالتی فیصلے یا ٹیکس قاعدے کا ریکارڈ موجود نہیں، اس لیے کوئی ریکارڈ یہ نہیں بتا سکتا کہ اس ملک کا قانون کیا کہتا ہے۔ اس ملک کے قانون کے لیے اس ملک کا سرکاری ماخذ یا وہاں کا مجاز وکیل دیکھیں۔ اگر اس معاملے کا کوئی پاکستانی پہلو ہے — پاکستان میں کوئی دستاویز، عدالت یا شخص — تو وہ بتائیں، میں اس حصے میں رہنمائی کر سکتا ہوں۔`;
+  }
   const subject = isRoman
     ? (country ? `Yeh sawal ${country} ke apne qanoon ke baare mein hai.` : 'Yeh sawal kisi aur mulk ke apne qanoon ke baare mein hai.')
     : (country ? `This question asks what the law of ${country} itself provides.` : 'This question asks what the law of a country other than Pakistan provides.');
@@ -2345,9 +2350,11 @@ app.post('/api/ai/chat', rateLimiterMiddleware, asyncRoute(async (req, res) => {
   }
 
 
-  let langInstruction = "Respond in the user's language. NEVER respond in Urdu script (اردو). Respond only in English or Roman Urdu (Latin alphabet).";
-  if (activeLang === 'roman_urdu') {
-    langInstruction = "RESPONSE SCRIPT MANDATE: You MUST respond strictly in ROMAN URDU (Urdu written in Latin English alphabet, e.g., 'Police ko Section 154 ke tehat FIR register karni chahiye...'). Keep section numbers and legal terms accurate. NEVER use Urdu script (اردو).";
+  let langInstruction = "Respond in the user's language.";
+  if (activeLang === 'ur') {
+    langInstruction = "RESPONSE SCRIPT MANDATE: You MUST respond strictly in URDU SCRIPT (اردو رسم الخط). Use proper Urdu grammar and terminology. Do not respond in English or Roman Urdu.";
+  } else if (activeLang === 'roman_urdu') {
+    langInstruction = "RESPONSE SCRIPT MANDATE: You MUST respond strictly in ROMAN URDU (Urdu written in Latin English alphabet, e.g., 'Police ko Section 154 ke tehat FIR register karni chahiye...'). Keep section numbers and legal terms accurate. Do not use Urdu script (اردو).";
   } else if (activeLang === 'en') {
     langInstruction = "RESPONSE SCRIPT MANDATE: You MUST respond strictly in ENGLISH.";
   }
@@ -2583,6 +2590,9 @@ ${contextStr}`;
         if (activeLang === 'roman_urdu') {
           const provLabel = [displayKey, topChunk.title].filter(Boolean).join(' — ');
           offlineText += `Aap ke sawal ka jawab ${provLabel || 'mutaliqa qanooni hawale'} mein milta hai. Verified qanooni matn neechay darj hai:\n\n`;
+        } else if (activeLang === 'ur') {
+          const provLabel = [displayKey, topChunk.title].filter(Boolean).join(' — ');
+          offlineText += `آپ کے سوال کا جواب ${provLabel || 'متعلقہ قانونی ریکارڈ'} میں ملتا ہے۔ تصدیق شدہ قانونی متن درج ذیل ہے:\n\n`;
         }
         offlineText += `${titleLine}\n\n`;
 
@@ -2599,9 +2609,11 @@ ${contextStr}`;
         offlineText += `${completeText}`;
       }
     } else {
-      offlineText += activeLang === 'roman_urdu'
-        ? "Is sawal ke liye verified qanooni source nahi mila. Main qanooni baat andaaze se nahi bataunga. Baraye meharbani mutalqa dafa/qanoon aur shehar ke saath dobara poochein, ya procedure ke baare mein poochein."
-        : "A verified legal source was not found for this question, and I will not guess legal facts. Please rephrase with the relevant section/law and your city, or ask me about the procedure.";
+      offlineText += everydayUnverifiedNote(everyday, activeLang) || (activeLang === 'ur'
+        ? "اس سوال کے لیے تصدیق شدہ قانونی ریکارڈ نہیں مل سکا، اور میں قیاس پر مبنی معلومات فراہم نہیں کروں گا۔ براہِ کرم اپنے مسئلے کی کچھ مزید تفصیل یا شہر بتائیں تاکہ درست رہنمائی کی جا سکے۔"
+        : activeLang === 'roman_urdu'
+          ? "Is sawal ke liye verified qanooni source nahi mila, aur main andaaze se qanooni maloomat nahi dunga. Baraye meharbani apne maslay ki thodi mazeed tafseel ya shehar bata dein taake sahi rehnumai ki ja sake."
+          : "A verified legal source was not found for this specific question, and I will not guess legal facts. Please provide a few more details about what happened or mention your city/province so I can guide you accurately.");
     }
 
     const timings = { retrieval_ms, provider_ms, total_ms: Date.now() - requestStart };
@@ -2890,9 +2902,11 @@ app.post('/api/ai/advice', rateLimiterMiddleware, async (req, res) => {
       return res.json({ text: directResponse, sources: toSourceMeta(direct.chunks, retrievalResult.domain), action: 'answer', ...gatePayload(retrievalResult) });
     }
 
-    let langInstruction = "Respond in the user's language. NEVER respond in Urdu script (اردو). Respond only in English or Roman Urdu (Latin alphabet).";
-    if (activeLang === 'roman_urdu') {
-      langInstruction = "RESPONSE SCRIPT MANDATE: You MUST respond strictly in ROMAN URDU (Urdu written in Latin English letters). Keep legal terms accurate. NEVER use Urdu script (اردو).";
+    let langInstruction = "Respond in the user's language.";
+    if (activeLang === 'ur') {
+      langInstruction = "RESPONSE SCRIPT MANDATE: You MUST respond strictly in URDU SCRIPT (اردو رسم الخط). Use proper Urdu grammar and terminology. Do not respond in English or Roman Urdu.";
+    } else if (activeLang === 'roman_urdu') {
+      langInstruction = "RESPONSE SCRIPT MANDATE: You MUST respond strictly in ROMAN URDU (Urdu written in Latin English letters). Keep legal terms accurate. Do not use Urdu script (اردو).";
     } else if (activeLang === 'en') {
       langInstruction = "RESPONSE SCRIPT MANDATE: You MUST respond strictly in ENGLISH.";
     }
@@ -3062,6 +3076,9 @@ ${contextStr}`;
         if (fallbackLang === 'roman_urdu') {
           const provLabel = [displayKey, topChunk.title].filter(Boolean).join(' — ');
           offlineText += `Aap ke sawal ka jawab ${provLabel || 'mutaliqa qanooni hawale'} mein milta hai. Verified qanooni matn neechay darj hai:\n\n`;
+        } else if (fallbackLang === 'ur') {
+          const provLabel = [displayKey, topChunk.title].filter(Boolean).join(' — ');
+          offlineText += `آپ کے سوال کا جواب ${provLabel || 'متعلقہ قانونی ریکارڈ'} میں ملتا ہے۔ تصدیق شدہ قانونی متن درج ذیل ہے:\n\n`;
         }
         offlineText += `${titleLine}\n\n`;
 
@@ -4137,9 +4154,11 @@ app.post('/api/ai/agent', rateLimiterMiddleware, async (req, res) => {
     contextStr += `[Source ${index + 1}]: Title: ${c.title} | Authority: ${c.issuingAuthority} | Provision: ${c.type} ${c.key} | URL: ${c.sourceURL}\nText: ${c.text}\n\n`;
   });
 
-  let langInstruction = "Respond in the user's language. NEVER respond in Urdu script (اردو). Respond only in English or Roman Urdu (Latin alphabet).";
-  if (activeLang === 'roman_urdu') {
-    langInstruction = "RESPONSE SCRIPT MANDATE: You MUST respond strictly in ROMAN URDU (Urdu written in Latin English alphabet). Keep section numbers and legal terms accurate. NEVER use Urdu script (اردو).";
+  let langInstruction = "Respond in the user's language.";
+  if (activeLang === 'ur') {
+    langInstruction = "RESPONSE SCRIPT MANDATE: You MUST respond strictly in URDU SCRIPT (اردو رسم الخط). Use proper Urdu grammar and terminology. Do not respond in English or Roman Urdu.";
+  } else if (activeLang === 'roman_urdu') {
+    langInstruction = "RESPONSE SCRIPT MANDATE: You MUST respond strictly in ROMAN URDU (Urdu written in Latin English alphabet). Keep section numbers and legal terms accurate. Do not use Urdu script (اردو).";
   } else if (activeLang === 'en') {
     langInstruction = "RESPONSE SCRIPT MANDATE: You MUST respond strictly in ENGLISH.";
   }
@@ -4154,7 +4173,7 @@ ${langInstruction}
 ${answerLevelInstruction(answerLevel)}
 
 RULES:
-1. Legal questions: answer ONLY from the provided retrieved evidence. Be short and direct (2-5 sentences or 3-5 short bullet points). NEVER reply with a bare "data unavailable" / "source not found" message (Part X). If the evidence does not contain the answer, say honestly that you could not find a verified Pakistani legal source for that exact point and that you will not guess legal facts, then give a concrete next step (rephrase with the law/section and city, ask about the procedure, or use the Library / lawyer directory). NEVER fabricate a section, case, citation, fee, or phone number.
+1. Legal questions: answer ONLY from the provided retrieved evidence. Be short and direct (2-5 sentences or 3-5 short bullet points). NEVER reply with a bare "data unavailable" / "source not found" message (Part X). If the evidence does not contain the answer, say honestly that you could not find a verified Pakistani legal source for that exact point and that you will not guess legal facts, then give a concrete next step (ask about what happened in everyday words and their city/province, ask about the procedure, or use the Library / lawyer directory). NEVER demand that the user provide an Act name or section number before helping. NEVER fabricate a section, case, citation, fee, or phone number.
    ANSWER-FIRST: Your VERY FIRST sentence must directly answer the user's question in plain language. NEVER begin with a statute name, section number, or "According to...". Answer immediately, then explain.
 2. App questions ("how do I ...", "where is ..."): explain the feature briefly in 1-3 sentences, then give a navigation marker (rule 3).
 3. NAVIGATION MARKER: finish your reply with exactly one line: NAV: <route_id>

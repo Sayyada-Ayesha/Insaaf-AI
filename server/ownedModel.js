@@ -214,8 +214,8 @@ function isBankDeductionAsk(query) {
   // composer and was answered by the "no company may carry on banking business"
   // provision — a licensing clause, not the citizen's dispute.
   const bankCue = /\b(bank|banking|account)\b/i.test(q) || /(بینک|اکاؤنٹ)/.test(q);
-  const debitCue = /\b(deduct\w*|debit\w*|wrongful\w*|unauthori[sz]ed|dispute\w*|reversal|revers(?:e|ed)|refund\w*|not\s+(?:return|refund)\w*|wapas|wapis|wapass|waapas|kaat\w*)\b/i.test(q)
-    || /(کاٹ|کٹ\s*لی|اجازت\s*کے\s*بغیر|واپس)/.test(q);
+  const debitCue = /\b(deduct\w*|debit\w*|wrongful\w*|unauthori[sz]ed|dispute\w*|reversal|revers(?:e|ed)|refund\w*|not\s+(?:return|refund)\w*|wapas|wapis|wapass|waapas|kaat\w*|kat\b|kat\w*|cut\b)\b/i.test(q)
+    || /(کاٹ|کٹ|کٹوتی|اجازت\s*کے\s*بغیر|واپس)/.test(q);
   return bankCue && debitCue
     || (bankCue && /\b(nahi\s+(?:kiye|kiya|diya|di|deti|deta)|not\s+paid|withheld|rok\w*)\b/i.test(q));
 }
@@ -1115,6 +1115,7 @@ function topicFromChunk(chunk) {
 
   // Skip case law chunks for topic labels
   if (/^case_/i.test(key) || /judg|precedent/i.test(String(chunk.documentType || ''))) return null;
+  if (/\b(?:crl\b|misc\b|w\.?p\b|pld\b|scmr\b|clc\b|mld\b|ykr\b)\b|^case\s*:/i.test(title)) return null;
 
   // Clean up title for display
   if (title && title.length > 5 && title.length < 100) {
@@ -1766,6 +1767,146 @@ const GUIDANCE = {
       ],
       followUp: 'اپنا صوبہ، کتنے مہینوں کی تنخواہ باقی ہے، اور تحریری معاہدہ ہے یا نہیں — بتا دیں تو میں بتاؤں گا کہ مطالبہ کہاں جائے گا۔'
     }
+  },
+  'bank-deduction': {
+    en: {
+      lead: 'If an unauthorized deduction or debit has occurred from your bank account, act immediately. First, contact your bank to lodge a formal written dispute and block any compromised card or channel. Under Pakistani banking regulations, banks must register customer grievances and assign a tracking number. If the bank fails to resolve the issue within the prescribed period, you can file a complaint with the Banking Mohtasib (Ombudsman) Pakistan or the Banking Court.',
+      steps: [
+        'Call your bank\'s 24/7 helpline immediately to block your debit/credit card or net banking if compromised, and report the unauthorized transaction.',
+        'Submit a formal written complaint to the bank branch or via the official dispute form, noting the exact transaction date, time, and amount.',
+        'Obtain and preserve a written acknowledgment or dispute ticket / complaint number with date stamp.',
+        'Keep copies of your account statement, SMS alerts, and all correspondence with the bank.',
+        'If the bank does not resolve the dispute or return the funds within 45 days, file a complaint with the Banking Mohtasib Pakistan (bankingmohtasib.gov.pk).'
+      ],
+      followUp: 'Tell me your bank\'s name and whether you have received a formal complaint tracking number, so I can explain the next escalation step.'
+    },
+    roman: {
+      lead: 'Agar aap ke bank account se aap ki ijazat ke baghair paise kat gaye hain ya koi unauthorized transaction hui hai, to fori amli qadam uthayein. Pehle apne bank ko likhit shikayat darj karwayein aur agar card ya net banking compromised hai to use foran block karwayein. Pakistani banking regulations ke mutabiq bank par lazim hai ke wo customer shikayat darj kare aur complaint number jari kare. Agar bank masla hal na kare to agla qanooni raasta Banking Mohtasib (Ombudsman) Pakistan ya Banking Court hai.',
+      steps: [
+        'Foran bank helpline par call karein taake unauthorized card ya digital access block ho jaye aur transaction report karein.',
+        'Bank branch ya official dispute channel ke zariye likhit darkhwast dein jis mein transaction ki tareekh, waqt aur raqam darj ho.',
+        'Bank se written acknowledgment, diary number ya complaint tracking ticket zaroor lein aur sambhal kar rakhein.',
+        'Apni account statement, SMS alerts aur bank ke sath hone wali har guftagu ka record mehfooz rakhein.',
+        'Agar bank 45 din mein masla hal na kare ya raqam wapas na kare to Banking Mohtasib Pakistan (bankingmohtasib.gov.pk) ko shikayat darj karwayein.'
+      ],
+      followUp: 'Apne bank ka naam aur yeh bata dein ke kya aap ne complaint number le liya hai, taake main agli karrawai wazeh kar sakoon.'
+    },
+    ur: {
+      lead: 'اگر آپ کے بینک اکاؤنٹ سے آپ کی اجازت کے بغیر رقم کٹ گئی ہے یا کوئی غیر مجاز ٹرانزیکشن ہوئی ہے، تو فوری کارروائی کریں۔ سب سے پہلے اپنے بینک کو باضابطہ تحریری شکایت درج کروائیں اور اگر کارڈ وغیرہ ملوث ہے تو اسے فوراً بلاک کروائیں۔ اسٹیٹ بینک اور بینکنگ ضوابط کے تحت بینک پر لازم ہے کہ وہ صارف کی شکایت کا اندراج کرے اور ٹریکنگ نمبر دے۔ اگر بینک مسئلہ حل نہ کرے تو اگلا قانونی فورم بینکنگ محتسب (Banking Mohtasib) پاکستان یا بینکنگ کورٹ ہے۔',
+      steps: [
+        'فوری طور پر بینک ہیلپ لائن پر کال کر کے متعلقہ کارڈ یا ڈیجیٹل سروس کو بلاک کروائیں اور ٹرانزیکشن رپورٹ کریں۔',
+        'بینک کی برانچ میں تحریری شکایت یا ڈسپیوٹ فارم جمع کروائیں جس میں ٹرانزیکشن کی تاریخ، وقت اور رقم واضح درج ہو۔',
+        'بینک سے شکایت کی وصولی کی رسید (ڈائری نمبر یا شکایت نمبر) ضرور حاصل کریں اور سنبھال کر رکھیں۔',
+        'اپنے اکاؤنٹ کا گوشوارہ (اسٹیٹمنٹ)، ایس ایم ایس پیغامات اور بینک کے ساتھ خط و کتابت کا ریکارڈ محفوظ رکھیں۔',
+        'اگر بینک 45 دنوں کے اندر رقم واپس نہ کرے یا تسلی بخش جواب نہ دے، تو بینکنگ محتسب پاکستان (bankingmohtasib.gov.pk) کو شکایت دائر کریں۔'
+      ],
+      followUp: 'اپنے بینک کا نام اور یہ بتائیں کہ کیا آپ کو شکایت کا ٹریکنگ نمبر مل چکا ہے، تاکہ میں اگلے قانونی اقدام کی وضاحت کر سکوں۔'
+    }
+  },
+  'illegal-dispossession': {
+    en: {
+      lead: 'Illegal dispossession, unlawful occupation, or land grabbing (qabza) is strictly prohibited under Pakistani law, including the Illegal Dispossession Act 2005 and civil remedies under the Specific Relief Act 1877. If you are the lawful owner or lawful occupant and someone has illegally occupied your property or is threatening to take possession, you have both criminal and civil remedies before the Sessions Court and Civil Court.',
+      steps: [
+        'Gather all title and possession documents — registered sale deed, fard/mutation (inteqal), utility bills, property tax receipts, and previous possession proof.',
+        'File a direct complaint under the Illegal Dispossession Act 2005 before the Court of Session (Sessions Judge) of the district where the property is situated.',
+        'The Sessions Court can order an inquiry by the police or revenue officer and has the power to restore possession and evict the illegal occupant.',
+        'For urgent relief against threatened dispossession, you can also file a civil suit for declaration and permanent injunction (stay order) before the Civil Court.',
+        'Do not engage in violent physical clashes; seek formal police protection and judicial orders.'
+      ],
+      followUp: 'Tell me your city or district and whether you have registered ownership documents (registry/inteqal), so I can explain the exact court procedure.'
+    },
+    roman: {
+      lead: 'Zameen ya jaidad par gher-qanooni qabza (illegal dispossession) Pakistani qanoon ke tehat sangeen jurm aur qanoon-shikani hai. Illegal Dispossession Act 2005 aur Specific Relief Act 1877 lawful malik ya qabiz ko fori tadaruk faraham karte hain. Agar kisi ne aap ki jaidad par zabardasti qabza kar liya hai ya qabza karne ki dhamki de raha hai to aap Sessions Court aur Civil Court mein fori qanooni karrawai kar sakte hain.',
+      steps: [
+        'Jaidad ki malkiat aur qabzay ke tamam kaghazat ikatthay karein — registered sale deed (registry), fard/inteqal, utility bills, aur tax receipts.',
+        'Mutaliqa zile ki Sessions Court (Sessions Judge) mein Illegal Dispossession Act 2005 ke tehat direct complaint darj karein.',
+        'Sessions Court police ya revenue officer se inquiry talab kar sakti hai aur gher-qanooni qabiz ko nikal kar qabza wapas dila sakti hai.',
+        'Agar qabzay ka khatra ho to Civil Court mein suit for declaration aur permanent injunction (stay order) bhi dair kiya ja sakta hai.',
+        'Khud larai jhagray se gurez karein; qanooni raste aur adalat ke zariye police madad hasil karein.'
+      ],
+      followUp: 'Apna shehar/zila aur yeh bata dein ke aap ke paas registered registry ya inteqal hai, taake main sahi adalat ka tareeqa bata sakoon.'
+    },
+    ur: {
+      lead: 'زمین یا جائیداد پر غیر قانونی قبضہ (قبضہ مافیا یا ناجائز دخل اندازی) پاکستانی قانون کے تحت سنگین جرم ہے، جس کا فوری علاج Illegal Dispossession Act 2005 اور Specific Relief Act 1877 میں موجود ہے۔ اگر کوئی شخص آپ کی ملکیتی یا قانونی جائیداد پر قابض ہو گیا ہے یا قبضہ کرنے کی کوشش کر رہا ہے، تو آپ سیشن کورٹ اور سول کورٹ سے فوری دادرسی اور قبضہ واپس حاصل کر سکتے ہیں۔',
+      steps: [
+        'جائیداد کی ملکیت اور سابقہ قبضے کے تمام دستاویزات جمع کریں — رجسٹرڈ بیعنامہ (رجسٹری)، فرد/انتقال، یوٹیلٹی بلز اور ٹیکس کی رسیدیں۔',
+        'جس ضلع میں جائیداد واقع ہے وہاں کی سیشن کورٹ (سیشن جج) میں Illegal Dispossession Act 2005 کے تحت براہِ راست استغاثہ/درخواست دائر کریں۔',
+        'سیشن جج پولیس یا ریونیو افسر سے فوری انکوائری رپورٹ طلب کر کے ناجائز قابض کو بے دخل کرنے اور قبضہ بحال کروانے کا حکم دے سکتا ہے۔',
+        'اگر قبضے کی فوری دھمکی ہو تو سول کورٹ میں حکمِ امتناعی (stay order / permanent injunction) اور دعویٰ استقرارِ حق دائر کیا جا سکتا ہے۔',
+        'خود کسی پرتشدد تصادم سے گریز کریں اور عدالتی حکم اور پولیس کی باضابطہ مدد کے ذریعے عمل درآمد کروائیں۔'
+      ],
+      followUp: 'اپنا شہر یا ضلع بتائیں اور یہ کہ آپ کے پاس رجسٹرڈ فرد/رجسٹری موجود ہے یا نہیں، تاکہ میں عدالت کے صحیح طریقہ کار کی وضاحت کر سکوں۔'
+    }
+  },
+  'admission-cancellation': {
+    en: {
+      lead: 'If a university or college cancels your admission, Pakistani law and HEC regulations require the institution to follow due process and fair treatment. A university cannot arbitrarily cancel a student\'s enrolled admission without providing a written reason, a show-cause notice, and an opportunity for a hearing. You have the right to appeal internally and, if necessary, approach the Provincial Ombudsman or the High Court.',
+      steps: [
+        'Request the written cancellation order or notification specifying the exact grounds for the admission cancellation.',
+        'Examine your university\'s prospectus and student regulations regarding admission criteria, verification timelines, and appeal procedures.',
+        'Submit a formal written appeal or representation to the Vice Chancellor, Academic Council, or Syndicate within the prescribed limitation period.',
+        'Keep copies of your original admission offer, fee payment receipts, submitted academic transcripts/certificates, and all correspondence.',
+        'If the university refuses to hear your appeal or acts without lawful authority, consult a lawyer regarding an appeal to the Chancellor/Governor, the Provincial Ombudsman, or a Constitutional Writ Petition under Article 199 before the High Court.'
+      ],
+      followUp: 'Tell me the name of the university and the reason given for cancelling your admission, so I can outline the specific appeal route.'
+    },
+    roman: {
+      lead: 'Agar kisi university ya college ne aap ka dakhla (admission) mansookh (cancel) kar diya hai to Pakistani qanoon aur HEC regulations ke tehat aap ko fair hearing aur due process ka haq hasil hai. University kisi student ka admission bina kisi thos likhit wajah, show-cause notice aur jawab ka mauqa diye bina yak-tarfa tor par cancel nahi kar sakti. Aap ko idaray ke andar appeal karne aur zaroorat par adalat se ruju karne ka haq hai.',
+      steps: [
+        'University se admission cancellation ka likhit order ya notification haasil karein jis mein cancellation ki wajah likhi ho.',
+        'Apni university ka prospectus aur student rules parhein ke dakhla cancellation aur appeal ka kya tareeqa aur muddat muqarrar hai.',
+        'Vice Chancellor, Syndicate ya Registrar ko likhit appeal/representation dein jis mein apna moaqqaf wazeh karein.',
+        'Original admission offer, fees ki receipt, jama karwaye gaye educational certificates aur university ke sath har khat-o-kitabat ki copy mehfooz rakhein.',
+        'Agar university gher-qanooni faisla wapas na le to Provincial Ombudsman ya High Court mein Article 199 ke tehat Writ Petition dair karne ke liye wakeel se mashwara karein.'
+      ],
+      followUp: 'University ka naam aur cancellation ki kya wajah batayi gayi hai — yeh bata dein to main appeal ka makhsoos raasta bata sakta hoon.'
+    },
+    ur: {
+      lead: 'اگر کسی یونیورسٹی یا کالج نے آپ کا داخلہ (admission) منسوخ کر دیا ہے تو پاکستانی قانون اور ایچ ای سی قواعد کے تحت آپ کو منصفانہ سماعت اور مناسب طریقہ کار (due process) کا قانونی حق حاصل ہے۔ کوئی بھی تعلیمی ادارہ تحریری شوکاز نوٹس، معقول وجہ اور دفاع کا موقع دیے بغیر کسی طالب علم کا داخلہ یکطرفہ طور پر منسوخ نہیں کر سکتا۔ آپ کو اندرونی اپیل اور ضرورت پڑنے پر قانونی چارہ جوئی کا پورا حق ہے۔',
+      steps: [
+        'یونیورسٹی سے داخلہ منسوخی کا باضابطہ تحریری حکم نامہ حاصل کریں جس میں منسوخی کی وجوہات واضح ہوں۔',
+        'یونیورسٹی کا پراسپیکٹس اور طلبہ ضوابط پڑھیں تاکہ اپیل کے فورم اور مقررہ مدت کا علم ہو سکے۔',
+        'وائس چانسلر، سنڈیکیٹ یا اپیلٹ کمیٹی کو فوری طور پر تحریری اپیل جمع کروائیں اور اس کی وصول شدہ نقل اپنے پاس رکھیں۔',
+        'اصل ایڈمیشن آفر، فیس کی رسید، جمع کروائی گئی اسناد اور تمام خط و کتابت کا ریکارڈ محفوظ رکھیں۔',
+        'اگر یونیورسٹی غیر قانونی فیصلے پر بضد رہے تو صوبائی محتسب (Ombudsman) یا ہائی کورٹ میں آئین کے آرٹیکل 199 کے تحت رٹ پٹیشن کے ذریعے رجوع کیا جا سکتا ہے۔'
+      ],
+      followUp: 'یونیورسٹی کا نام اور داخلہ منسوخ کرنے کی بتائی گئی وجہ بتا دیں تاکہ میں درست اپیل کا راستہ واضح کر سکوں۔'
+    }
+  },
+  'police-fir-refusal': {
+    en: {
+      lead: 'Under Section 154 of the Code of Criminal Procedure (CrPC), police officers are legally obligated to register an FIR whenever information about a cognizable offence is presented to them. The police station duty officer or SHO cannot lawfully refuse to register an FIR simply to avoid taking a case. If the police refuse to lodge your FIR, Pakistani law provides clear statutory remedies through higher police officers and the Sessions Court.',
+      steps: [
+        'Prepare a clear, written complaint stating the facts: date, time, exact location, names or descriptions of the accused, and witness details.',
+        'Present the complaint to the SHO of the relevant police station. If they refuse to register it, note the date, time, and name/designation of the refusing officer.',
+        'Send a copy of the written complaint to the Superintendent of Police (SP) or District Police Officer (DPO) via registered post or in person with receipt.',
+        'If the police still fail to register the FIR, file a petition under Section 22-A and 22-B CrPC before the Sessions Judge / Ex-Officio Justice of Peace of your district, seeking a direction to the police to register the FIR.',
+        'Alternatively, you can file a direct private complaint under Section 200 CrPC before the Judicial Magistrate.'
+      ],
+      followUp: 'Tell me which city/district this is in and what the offence is, and I can guide you on approaching the Justice of Peace.'
+    },
+    roman: {
+      lead: 'Code of Criminal Procedure (CrPC) ki Section 154 ke tehat police par qanoonan lazim hai ke wo qabil-e-dastandazi (cognizable) jurm ki ittila milne par FIR darj kare. Thana SHO ya duty officer apni marzi se FIR darj karne se inkaar nahi kar sakta. Agar police FIR darj karne se inkaar kare to Pakistani qanoon mein SP ko shikayat aur Sessions Court mein Justice of Peace ke zariye fori qanooni raasta maujood hai.',
+      steps: [
+        'Waqia ki saaf likhit darkhwast tayyar karein: tareekh, waqt, jagah, mulziman ke naam ya huliya, aur gawahon ki tafseel.',
+        'Mutaliqa thane ke SHO ko darkhwast dein. Agar wo inkaar kare to inkaar karne wale officer ka naam aur waqt note karein.',
+        'Wahi likhit darkhwast Superintendent of Police (SP) ya DPO ko registered post ya barah-e-raast rasid ke sath jama karwayein.',
+        'Agar police phir bhi FIR darj na kare to apne zile ke Sessions Judge (Ex-Officio Justice of Peace) ke paas Section 22-A aur 22-B CrPC ke tehat darkhwast dair karein taake adalat police ko FIR darj karne ka hukum de.',
+        'Aap Judicial Magistrate ke samne Section 200 CrPC ke tehat direct private complaint (istighasa) bhi dair kar sakte hain.'
+      ],
+      followUp: 'Apna shehar ya zila aur jurm ki noiyat bata dein taake main Justice of Peace ke samne darkhwast ka tareeqa samjha sakoon.'
+    },
+    ur: {
+      lead: 'ضابطہ فوجداری (CrPC) کی دفعہ 154 کے تحت پولیس پر قانونی طور پر لازم ہے کہ وہ کسی بھی قابلِ دست اندازی جرم کی اطلاع ملنے پر ایف آئی آر (FIR) درج کرے۔ متعلقہ تھانے کا ایس ایچ او یا ڈیوٹی افسر قانوناً ایف آئی آر درج کرنے سے انکار نہیں کر سکتا۔ اگر پولیس ایف آئی آر درج کرنے سے انکار کرے تو پاکستانی قانون میں اعلیٰ پولیس افسران اور سیشن کورٹ کے ذریعے فوری قانونی راستے فراہم کیے گئے ہیں۔',
+      steps: [
+        'واقعے کی واضح تحریری درخواست تیار کریں جس میں تاریخ، وقت، مقام، ملزمان کے نام/حلیہ اور گواہوں کی تفصیل درج ہو۔',
+        'متعلقہ تھانے کے ایس ایچ او کو درخواست دیں۔ اگر وہ انکار کرے تو تاریخ، وقت اور انکار کرنے والے افسر کا نام نوٹ کریں۔',
+        'وہی تحریری درخواست سپرنٹنڈنٹ آف پولیس (ایس پی / ڈی پی او) کو بذریعہ رجسٹرڈ ڈاک یا دستی رسید کے ساتھ جمع کروائیں۔',
+        'اگر پولیس پھر بھی ایف آئی آر درج نہ کرے تو اپنے ضلع کے سیشن جج (جسٹس آف پیس) کے پاس دفعہ 22-A اور 22-B ضابطہ فوجداری (CrPC) کے تحت درخواست دائر کریں تاکہ عدالت پولیس کو ایف آئی آر کے اندراج کا حکم دے۔',
+        'اس کے علاوہ آپ جوڈیشل مجسٹریٹ کے پاس دفعہ 200 ضابطہ فوجداری کے تحت براہِ راست نجی استغاثہ (Private Complaint) بھی دائر کر سکتے ہیں۔'
+      ],
+      followUp: 'اپنا شہر یا ضلع اور جرم کی نوعیت بتائیں تاکہ میں جسٹس آف پیس (22-A/22-B) کے سامنے درخواست دینے کا طریقہ واضح کر سکوں۔'
+    }
   }
 };
 
@@ -1782,12 +1923,16 @@ function guidanceKey(query, situation = null) {
   if (situation === 'deposit_return') return 'tenancy';
   if (situation === 'salary_unpaid') return 'salary-unpaid';
   if (situation === 'fee_refund') return 'student-refund';
-  // A disputed bank/ATM debit is answered from the banking records, not from the
-  // cyber lead: "ijazat ke baghair" describes the unauthorised deduction, and no
-  // online medium is named. Cyber guidance still applies when one is.
-  if (/\b(bank|banking|atm|debit|transaction)\b/i.test(q)
-    && /\b(deduct\w*|debit\w*|kaat|kat|withdr\w*|unauthori[sz]ed|transaction|balance|refund|reversal)\b/i.test(q)
-    && !/(cyber|online|internet|blackmail|dhamki|tasveer|tasvir|photo|picture|image|profile|hack|facebook|whatsapp|instagram|سائبر|آن لائن|بلیک میل|تصویر|تصاویر)/i.test(q)) return null;
+  if (situation === 'bank_fraud_deduction') return 'bank-deduction';
+  if (situation === 'illegal_dispossession') return 'illegal-dispossession';
+  if (situation === 'admission_cancellation') return 'admission-cancellation';
+  if (situation === 'fir_refusal') return 'police-fir-refusal';
+
+  if (isBankDeductionAsk(q)) return 'bank-deduction';
+  if (/\b(?:qabza|kabza|illegal\s+possession|dispossess\w*|land\s*grab\w*|property\s*grab\w*)\b|(?:قبضہ|ناجائز\s*قبضہ)/i.test(q)) return 'illegal-dispossession';
+  if ((/\b(?:admission|dakhla)\b/i.test(q) || /(?:داخلہ)/.test(q)) && (/\b(?:cancel\w*|mansookh|mansukh|radd|khatam)\b/i.test(q) || /(?:منسوخ|رد)/.test(q))) return 'admission-cancellation';
+  if ((/(\bfir\b|first information report|police complaint|تھانہ|تھانے|ایف\s*آئی\s*آر|پولیس)/i.test(q)) && (/\b(refus\w*|inkar|inakar|nahi|nh|na)\b/i.test(q) || /(نہیں|انکار)/.test(q))) return 'police-fir-refusal';
+
   if (WOMEN_BROAD_RE.test(q) && !WOMEN_SPECIFIC_RE.test(q)) return 'women-rights';
   // Broad "…Rights" topics are overviews, never one aspect of the topic.
   if (/\b(tenant|tenants|renter|renters|landlord|landlords)\s+rights\b|kiray(?:a|e|edar)\s+(?:ke\s+)?huqooq|کرایہ\s*دار\s*کے\s*حقوق|مکان\s*مالک\s*کے\s*حقوق/i.test(q)) return 'tenancy-broad';

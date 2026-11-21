@@ -239,7 +239,7 @@ export class RAGEngine {
     'loot': 'robbery', 'daketi': 'dacoity robbery', 'maarna': 'hurt assault',
     'dhamkana': 'threaten intimidation', 'FIR': 'FIR first information report',
     'ghar': 'house home residence', 'jaali': 'forgery forged', 'badnami': 'defamation',
-    'paise': 'money fees affordability', 'paisa': 'money fee', 'budget': 'budget affordability',
+    'paise': 'money', 'paisa': 'money', 'budget': 'budget affordability',
     'nikal': 'evict expel eject remove', 'nikala': 'evict expel eject',
     'behn': 'sister family woman', 'bhai': 'brother family',
     'mili': 'received paid got', 'karun': 'do act file', 'krun': 'do act file',
@@ -281,7 +281,12 @@ export class RAGEngine {
     // every target word already occurs in the indexed property records.
     'malkiat': 'ownership property', 'kaghazat': 'documents records', 'kaghaz': 'document record',
     'tabdeel': 'transfer change', 'tabdili': 'change transfer', 'intiqal': 'transfer mutation',
-    'zariye': 'through', 'zariay': 'through', 'zaroori': 'necessary required'
+    'zariye': 'through', 'zariay': 'through', 'zaroori': 'necessary required',
+    'qabza': 'possession illegal occupation dispossession grab', 'kabza': 'possession illegal occupation dispossession grab',
+    'kat': 'deduct debit cut', 'kaat': 'deduct debit cut', 'katwaya': 'deducted debited', 'katwaye': 'deducted debited',
+    'dakhla': 'admission', 'mansookh': 'cancelled cancellation', 'mansukh': 'cancelled cancellation', 'radd': 'rejected cancelled',
+    'phasa': 'stuck dispute', 'phase': 'stuck dispute', 'atki': 'stuck withheld', 'atke': 'stuck withheld',
+    'shikayat': 'complaint grievance', 'thane': 'police station', 'thana': 'police station'
   };
 
   // Urdu script → English query translation dictionary
@@ -869,7 +874,7 @@ export class RAGEngine {
     }
     // Legal Aid / affordability (must run BEFORE the rights branch so
     // "fees ke paise nahi hain" routes to legal aid, not student fee rights)
-    else if ((/\b(aid|free.?lawyer|free.?legal|dlac|helpline|1099|1991|ngo|ombudsman|mohtasib|bait.?ul.?maal|pro.?bono|afford|affordability|garib|poor|madad|mufti|paise|paisa|budget|no money|no budget|nahi hain)\b/i.test(normalizedQuery) || /(مدد|مفت|قانونی\s*امداد)/.test(query))
+    else if ((/\b(aid|free.?lawyer|free.?legal|dlac|helpline|1099|1991|ngo|ombudsman|mohtasib|bait.?ul.?maal|pro.?bono|afford|affordability|garib|ghareeb|poor|madad|mufti|muft|no money|no budget|nahi hain|paise nahi|paisa nahi|bina paise)\b/i.test(normalizedQuery) || /(مدد|مفت|قانونی\s*امداد)/.test(query))
         && !/\b(university|school|college|students?|tuition|scholarship|hostel)\b/i.test(normalizedQuery)
         && !/\b(bank|banking|cheque|sbp|state bank)\b/i.test(normalizedQuery)) {
       domain = 'legal-aid';
@@ -987,7 +992,7 @@ export class RAGEngine {
         // the query. Generic queries must NOT inherit student/university
         // boilerplate or they outrank the dedicated fundamental-rights corpus.
         const studentTerms = [];
-        if (/fee|refund|concession/i.test(normalizedQuery)) studentTerms.push('university tuition fee refund policy concession waiver STUDENT_FEE_RIGHTS');
+        if ((/fee|refund|concession/i.test(normalizedQuery) || /فیس/.test(query)) && (isHigherEdQuery || /\b(student|students|university|college|school|tuition)\b/i.test(normalizedQuery))) studentTerms.push('university tuition fee refund policy concession waiver STUDENT_FEE_RIGHTS');
         if (/harass|teacher|abuse/i.test(normalizedQuery)) studentTerms.push('university teacher sexual harassment Inquiry Committee HEC policy');
         if (/scholarship|merit|need/i.test(normalizedQuery)) studentTerms.push('HEC scholarship merit need based Ehsaas laptop');
         if (/disciplinary|expel|suspend|debar/i.test(normalizedQuery)) studentTerms.push('university disciplinary proceedings fair hearing expulsion suspension');
@@ -1105,7 +1110,7 @@ export class RAGEngine {
       if (/mutation|inteqal|fard/i.test(normalizedQuery)) propTerms.push('mutation inteqal land revenue records Patwari Tehsildar Board Revenue');
       if (/inherit|heir|succession|estate|warisha|legal share|father.*died|parent/i.test(normalizedQuery)) propTerms.push('inheritance succession Muslim law shares legal heir certificate estate partition suit unauthorized sale by one heir');
       if (/dispute|claim|possess|plot|builder|double/i.test(normalizedQuery)) propTerms.push('property dispute Specific Relief Act declaration injunction possession suit double sale fraud remedy');
-      if (/qabza|kabza|dispossess|encroach|trespass|occup\w*/i.test(normalizedQuery) || /(قبضہ|قبضے|متصرف)/.test(query)) propTerms.push('illegal dispossession unlawful occupation encroachment ejectment recovery of possession suit for possession Specific Relief Act declaration injunction partition civil court');
+      if (/qabza|kabza|dispossess|encroach|trespass|occup\w*/i.test(normalizedQuery) || /(قبضہ|قبضے|متصرف)/.test(query)) propTerms.push('illegal dispossession unlawful occupation encroachment ejectment recovery of possession suit for possession Specific Relief Act declaration injunction partition civil court Illegal Dispossession Act 2005 Sessions Judge');
       if (/double\s*sale|sold.*(?:another|second|two)|another\s+buyer|two\s+buyers|same\s+property\W.{0,20}(?:two|sold)/i.test(normalizedQuery)) propTerms.push('double sale of immovable property two buyers another purchaser specific performance identified immovable property Transfer of Property Act registration fraud cheating remedy civil suit');
       rewrittenQuery = propTerms.length > 0 ? propTerms.join(' ') : 'property land tenancy rent Transfer Property Act Registration Act mutation eviction';
     }

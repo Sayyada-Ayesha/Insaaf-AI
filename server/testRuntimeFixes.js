@@ -26,7 +26,7 @@ console.log('\n=== TEST 1 — FIR refusal (English procedure) ===');
   ok('grounded on FIR/154 records', r.chunks.some(c => /154|FIR_REFUSAL|FIR_PROCEDURE/i.test(String(c.key))), `top=${r.chunks[0]?.key}`);
   const ans = composeOwnedModelAnswer('What is the procedure if police refuse to register my FIR?', r.chunks.slice(0, 6), 'en', r.domain);
   ok('composer produced an answer (not a refusal)', ans.length > 80 && !/could not find|not available/i.test(ans));
-  ok('answer is structured (Issue/Law/Procedure/Source)', /Issue/.test(ans) && /Law that may apply/.test(ans) && /Source/.test(ans));
+  ok('answer is structured (Answer/Relevant law/Sources)', /Answer/i.test(ans) && /Relevant law/i.test(ans) && /Sources?/i.test(ans));
 }
 
 console.log('\n=== TEST 2 — bare lettered provision 22-A / 22-B ===');
@@ -69,7 +69,7 @@ console.log('\n=== TEST 5 — Drafting: COMPLETE legal notice (not fields) ===')
   ok('reservation of rights present', /Reservation of Rights/i.test(text));
   ok('consequences present', /initiate appropriate civil \/ criminal proceedings/i.test(text));
   ok('signature block present', /Sender \/ Advocate|Yours faithfully/i.test(text));
-  ok('INSAaf footer preserved', /Prepared with INSAaf AI/.test(html));
+  ok('INSAaf footer preserved', /Prepared with Insaaf AI/i.test(html));
   ok('NOT a bare field form (old dotted field-line style is gone)', !/border-bottom:\s*1px dotted/i.test(html) && /That\s+<b>/i.test(html));
   ok('document_language_valid (English, no Urdu script)', !/[\u0600-\u06FF]/.test(html));
   // Non-fabrication: no invented statute numbers beyond retrieved corpus
@@ -85,7 +85,7 @@ console.log('\n=== TEST 6 — Document drafting: reply from an uploaded notice =
   ok('document_context_received (uses uploaded facts)', /vacate|rent|premises/i.test(text), `factsFromSource=present`);
   ok('reference/date from source preserved', /LN\/2026\/77|10 Feb 2026/.test(text));
   ok('user reply instruction folded into body', /deny the allegations|paid the rent in full/i.test(text));
-  ok('produces a complete reply (subject + grounds + closing)', /Subject:/i.test(text) && /Reply \/ Grounds/i.test(text) && /Prepared with INSAaf AI/.test(result.html));
+  ok('produces a complete reply (subject + grounds + closing)', /Subject:/i.test(text) && /Reply \/ Grounds/i.test(text) && /Prepared with Insaaf AI/i.test(result.html));
 }
 
 console.log('\n=== TEST 7 — Roman Urdu chat answer ===');
