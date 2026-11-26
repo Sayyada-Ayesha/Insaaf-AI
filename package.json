@@ -1,7 +1,10 @@
 {
   "name": "react-example",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "Insaaf AI — Offline-Capable Pakistani Legal Assistance Desktop & Web App",
+  "author": "Insaaf AI",
+  "main": "electron/main.cjs",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
@@ -9,6 +12,10 @@
     "start": "node server/index.js",
     "build": "vite build",
     "preview": "vite preview",
+    "desktop": "npm run build && node electron/launch.cjs",
+    "desktop:start": "node electron/launch.cjs",
+    "desktop:pack:win": "npm run build && electron-builder --win --dir --x64 --config.electronDist=node_modules/electron/dist --config.win.signAndEditExecutable=false",
+    "desktop:build:win": "npm run build && electron-builder --win nsis --x64 --config.electronDist=node_modules/electron/dist",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
     "seed": "node server/seed-all.js",
@@ -61,11 +68,53 @@
     "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
     "autoprefixer": "^10.4.21",
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0",
     "puppeteer": "^25.6.0",
     "tailwindcss": "^4.1.14",
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",
     "vite": "^6.2.3"
+  },
+  "build": {
+    "appId": "com.insaafai.desktop",
+    "productName": "Insaaf AI",
+    "asar": false,
+    "npmRebuild": false,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "server/**/*",
+      "rag/**/*",
+      "firebase-applet-config.json",
+      ".env.example",
+      "package.json",
+      "!server/test*.js",
+      "!server/test*.mjs",
+      "!server/fineTuneData/**/*",
+      "!rag/raw/**/*",
+      "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}",
+      "!**/node_modules/.cache/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   },
   "allowScripts": {
     "sharp@0.32.6": true

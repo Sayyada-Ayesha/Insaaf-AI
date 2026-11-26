@@ -287,9 +287,20 @@ function rankRecords(query, chunks) {
   // out-scored the filing record and the answer opened with "the Sessions Judge
   // can direct the SHO" — a remedy for a refusal the user never mentioned. The
   // lift only applies when the question does not itself raise a refusal.
+  const firRefusalAsk = (/\b(fir|first\s+information\s+report)\b/i.test(String(query || '')) || /ایف\s*آئی\s*آر/.test(String(query || '')))
+    && (/\b(refus\w*|deni\w*|not\s+register\w*|inkaa?r|inakar|mana|darj\s+(?:nahi|nhi|na)|register\s+(?:nahi|nhi|na))\b/i.test(String(query || '')) || /انکار|درج\s*نہیں|منع/.test(String(query || '')));
   const firFilingAsk = /\b(fir|first\s+information\s+report)\b/i.test(String(query || ''))
     && /\b(register|lodge|file|filing|darj|likhwa|kataw\w*)\b/i.test(String(query || ''))
-    && !/\b(refus\w*|deni\w*|not\s+register\w*|mana|inkaar)\b/i.test(String(query || ''));
+    && !firRefusalAsk;
+  const preArrestBailAsk = /\b(pre[- ]?arrest|anticipatory|before\s+arrest|giraftari\s+se\s+pehle|498)\b/i.test(String(query || ''));
+  const cheque489fAsk = /\b489[- ]?f\b|\bcheque\b/i.test(String(query || ''));
+  // When a tenancy question does NOT name a city or province, prefer national /
+  // all-province tenancy records over single-province statutes so Punjab or ICT
+  // is not presented as universal Pakistani law. When a province/city IS named,
+  // prefer records matching that jurisdiction.
+  const tenancyAsk = /\b(tenant|landlord|rent|rented|tenancy|kiraya|kiraye|kirayedar|kiraydaar|evict\w*|deposit|vacat\w*)\b/i.test(String(query || ''));
+  const askedScope = tenancyAsk ? detectQueryScope(query) : null;
+  const tenancyJurisdictionKnown = Boolean(askedScope && (askedScope.city || askedScope.province));
   // A land/plot/house ask is answered by the record about IMMOVABLE property.
   // The Sale of Goods Act and the movable-property clause share "sale",
   // "property" and "possession" with it and tied on words, so a dispossession
@@ -301,16 +312,65 @@ function rankRecords(query, chunks) {
   // of Property Act's definitions share "sale" and "immovable property" but
   // state no remedy; the declaratory/injunction/possession records do.
   const saleDisputeAsk = /\b(double\s*sale|another\s+buyer|two\s+buyers|same\s+property\W.{0,20}(?:two|sold))\b/i.test(String(query || ''));
+  const bispAsk = /\bbisp\b|8171|kafaalat|kifalat|benazir|بے\s*نظیر|بینظیر|کفالت/i.test(String(query || ''));
+  const bispRegAsk = bispAsk && (/\b(registr\w*|apply|enroll\w*|kaise\s+hoti|tareeqa)\b/i.test(String(query || '')) || /رجسٹریشن|طریقہ/.test(String(query || '')));
+  const bispGrievanceOrScamAsk = bispAsk && /\b(scam|fake|whatsapp|link|real|authent\w*|fraud|deduct\w*|cut|katoti|shikayat|complaint|report|helpline)\b/i.test(String(query || ''));
+  const asksSourceAvail = /\b(act\s+2010|source\s+availab|reachable|verified\s+source|which\s+source)\b/i.test(String(query || ''));
+  const trafficAsk = /\b(traffic\s+(?:challan|ticket|fine|police|violation|offence|offense|law|laws)|e[- ]?challan|motor\s+vehicle|driving\s+licen[cs]e|motorway\s+police|nhmp)\b/i.test(String(query || ''))
+    || /ٹریفک\s*چالان/.test(String(query || ''));
+  const khulaAsk = /\bkhula\b|خلع/i.test(String(query || ''));
+  const custodyAsk = /\b(custody|hizanat)\b|حضانت/i.test(String(query || ''));
+  const maintenanceAsk = /\b(maintenance|nafaqa|kharcha)\b|نفقہ/i.test(String(query || ''));
+  const eduDisciplineAsk = /\b(university|college|hec|semester|transcript|exam|student|talib|جامعہ|یونیورسٹی)\b/i.test(String(query || ''))
+    && /\b(show.?cause|result|withh(?:o|e)ld|rok\w*|suspend|expel|expul|disciplin\w*|grievance|appeal|complain\w*|shikayat|hearing|due\s+process)\b/i.test(String(query || ''));
   const scored = (chunks || []).map((c, i) => {
     const own = ownIdentityHits(query, c, gloss);
     const procedural = recoveryAsk && /PROCEDURE|WORKFLOW|_STAGES|_PROCESS|STEPS/i.test(String(c.key || '')) ? 2 : 0;
     const forum = bankDisputeAsk && /\b(banking\s+court|mohtasib|complaint)\b/i.test(`${c.chunkTitle || ''} ${c.text || ''}`) ? 3 : 0;
     const protection = dvProtectionAsk && /\b(protection\s+order|protection\s+officer|residence\s+order|domestic\s+violence)\b/i.test(`${c.chunkTitle || ''} ${c.text || ''}`) ? 4 : 0;
+    const refusal = firRefusalAsk && (/FIR_REFUSAL|WORKFLOW_FIR_REFUSAL|^22A$/i.test(String(c.key || ''))) ? 5 : 0;
     const filing = firFilingAsk && /FIR_(?:PROCEDURE|FILING)|FIR_FILING|WORKFLOW_FIR_FILING/i.test(String(c.key || '')) ? 3 : 0;
+    const preArrest = preArrestBailAsk
+      ? (/^498$/i.test(String(c.key || '')) ? 7
+        : /^498A$/i.test(String(c.key || '')) ? 5
+        : /PRE_ARREST_BAIL/i.test(String(c.key || '')) ? 4
+        : /^BAIL_PROCEDURE$/i.test(String(c.key || '')) ? 3 : 0)
+      : 0;
+    const cheque489 = (preArrestBailAsk && cheque489fAsk && /^489F$/i.test(String(c.key || ''))) ? 4 : 0;
+    const bispReg = bispRegAsk && /REGISTRATION_STEPS/i.test(String(c.key || '')) ? 6 : 0;
+    const bispGriev = bispGrievanceOrScamAsk && /GRIEVANCE|COMPLAINT|SCAM|FRAUD|AUTHENTIC/i.test(String(c.key || '')) ? 6 : 0;
+    const sourceAvailPenalty = !asksSourceAvail && /SOURCE_AVAILABILITY/i.test(String(c.key || '')) ? -12 : 0;
+    const trafficLift = trafficAsk
+      ? (/traffic|motor_vehicle|highway/i.test(`${c.docId || ''} ${c.key || ''}`) ? 8
+        : /cyber|peca|fia/i.test(`${c.docId || ''} ${c.key || ''} ${c.chunkTitle || ''}`) ? -8 : 0)
+      : 0;
+    const familyLift = (khulaAsk && /KHULA/i.test(String(c.key || '')) ? 6 : 0)
+      + (custodyAsk && /CUSTODY/i.test(String(c.key || '')) ? 6 : 0)
+      + ((khulaAsk || custodyAsk) && !maintenanceAsk && /MAINTENANCE|NAFAQA/i.test(`${c.key || ''} ${c.chunkTitle || ''}`) ? -4 : 0);
+    const eduDiscLift = eduDisciplineAsk
+      ? (/^DISCIPLINARY_PROCEEDINGS$/i.test(String(c.key || '')) ? 7
+        : /^RIGHT_TO_APPEAL$/i.test(String(c.key || '')) ? 6
+        : /^SHOW_CAUSE_NOTICE$/i.test(String(c.key || '')) ? 5
+        : /^GRIEVANCE_REDR+ESSAL$/i.test(String(c.key || '')) ? 5
+        : /^APPLICABLE_LAW_AND_AUTHORITY$/i.test(String(c.key || '')) ? 4
+        : /STRUCTURE_OF_(?:BACHELOR|ASSOCIATE|BS)|DEGREE_PROGRAMS/i.test(String(c.key || '')) ? -8 : 0)
+      : 0;
+    let tenancyScopeLift = 0;
+    if (tenancyAsk) {
+      const cScope = deriveChunkScope(c);
+      if (!tenancyJurisdictionKnown && cScope.scopeLevel === 'national') tenancyScopeLift = 3;
+      else if (tenancyJurisdictionKnown && askedScope.province && cScope.province
+        && cScope.province.toLowerCase() === askedScope.province.toLowerCase()) {
+        // Prefer the dedicated tenancy_laws record (eviction grounds & Rent
+        // Tribunal procedure) over generic property_laws summaries that open
+        // with Fair Rent.
+        tenancyScopeLift = c.docId === 'tenancy_laws' ? 8 : 6;
+      }
+    }
     const immovable = immovableAsk && /\bimmovable\b/i.test(identityHeading(c.chunkTitle)) ? 3 : 0;
     const saleRemedy = saleDisputeAsk
       && /\b(declaratory|declaration|injunction|specific\s+performance|suit\s+for\s+possession|recover\s+possession)\b/i.test(`${c.chunkTitle || ''} ${c.text || ''}`) ? 4 : 0;
-    return { c, i, s: own + queryTermHits(query, c, gloss) + procedural + forum + protection + filing + immovable + saleRemedy, own };
+    return { c, i, s: own + queryTermHits(query, c, gloss) + procedural + forum + protection + refusal + filing + preArrest + cheque489 + bispReg + bispGriev + sourceAvailPenalty + trafficLift + familyLift + eduDiscLift + tenancyScopeLift + immovable + saleRemedy, own };
   });
   return scored.sort((a, b) => b.s - a.s || b.own - a.own || a.i - b.i).map(s => s.c);
 }
@@ -641,6 +701,7 @@ export { displayTitle };
 function isCorpusMetaLine(line) {
   const l = String(line || '');
   return META_LINE_RE.test(l) || /^\s*coverage\s*:/i.test(l) || /COVERAGE\s*:/.test(l)
+    || /^\s*(?:phrasings?\b[^:\n]{0,40}|urdu\s+script|roman\s+urdu\s+phrasings?)\s*:/i.test(l)
     || /^\s*(?:extracted verbatim|only layout was repaired|retrieved from the official|this (?:page|record) was (?:retrieved|extracted))/i.test(l.trim());
 }
 export { isCorpusMetaLine };
@@ -720,7 +781,30 @@ function recordBody(chunk) {
   const raw = String((chunk && chunk.text) || '');
   if (!raw.trim()) return '';
   const title = norm(chunk.chunkTitle || chunk.title);
-  const all = raw.split('\n').map(l => l.trim()).filter(Boolean)
+  // Filter out indented form-field checklist sub-items (e.g. under "A show-cause
+  // notice must be in writing and must contain: / 1. Full name and details of
+  // the student (name, roll number, department, semester).") so administrative
+  // template fields never leak into legal explanations.
+  const rawLines = raw.split('\n');
+  const filteredRaw = [];
+  let inFormFieldList = false;
+  for (const rl of rawLines) {
+    const trimmed = rl.trim();
+    if (!trimmed) { inFormFieldList = false; continue; }
+    if (inFormFieldList && /^\s{2,}(?:\d+[.)]|[-*•])\s+/.test(rl)) continue;
+    if (/(?:must\s+(?:contain|include)|including)\s*:\s*$/i.test(trimmed)) {
+      inFormFieldList = true;
+      // Preserve top-level procedure steps (e.g. "Step 2 — File Complaint... including:")
+      // while still suppressing bare form-field headers and their indented sub-items.
+      if (/^step\s*\d+\s*[:.)\-\u2013\u2014]/i.test(trimmed)) {
+        filteredRaw.push(trimmed.replace(/\s+(?:including|must\s+(?:contain|include))\s*:\s*$/i, '.'));
+      }
+      continue;
+    }
+    inFormFieldList = false;
+    filteredRaw.push(trimmed);
+  }
+  const all = filteredRaw
     // A markdown heading is the source file's layout, not the rule it contains.
     .filter(l => !l.startsWith('#'))
     // "Transport Fee :" with nothing after the colon is a table stub, a
@@ -733,7 +817,8 @@ function recordBody(chunk) {
     // "SUBSTANCE:" is an ingest label sitting in front of the rule itself; the
     // rule is quotable, the label is not. Provenance lines (WING / SOURCE /
     // VERIFICATION) describe the record, not the law, and never reach a reader.
-    .filter(l => !/^\s*(?:wing|office|source|verification)\s*:/i.test(l))
+    .filter(l => !/^\s*(?:wing|office|source|verification)\s*:/i.test(l)
+      && !/^\s*note\s*:\s*the\s+specific\s+(?:format|appellate|grievance|procedural|disciplinary)\b/i.test(l))
     .map(l => l.replace(/^[-*•]\s+/, '').replace(/^\s*substance\s*:\s*/i, ''));
   if (!all.length) return '';
   // Summary records store the provision itself in their title and repeat it as
@@ -839,7 +924,13 @@ function onTopicWindow(body, query, maxSentences = 2) {
   // literally in "I withdrew" — include the record's own forms of the ask.
   const refundTerms = /\b(refund\w*|withdr(?:ew|aw|awn)|cancell?\w*)\b/i.test(String(query || ''))
     ? ['refund', 'withdraw', 'canceling', 'tuition'] : [];
-  const words = [...new Set([...literal, ...glossed, ...feeTerms, ...refundTerms]
+  // Eviction synonyms ensure "kick me out without notice" selects the eviction
+  // and prohibition-on-forceful-eviction provisions rather than Fair Rent.
+  const evictionTerms = /\b(kick\w*|throw\w*\s+out|evict\w*|eject\w*|forc\w*\s+(?:out|evict)|without\s+(?:any\s+)?notice|nikal\w*|khali\s+karwa\w*|zabardasti)\b/i.test(String(query || ''))
+    ? ['evict', 'eviction', 'ejectment', 'forceful', 'tribunal', 'controller', 'discontinuance', 'grounds'] : [];
+  const custodyWelfareTerms = /\b(custody|hizanat)\b|حضانت/i.test(String(query || ''))
+    ? ['welfare', 'paramount', 'best', 'interest', 'preference', 'guardian'] : [];
+  const words = [...new Set([...literal, ...glossed, ...feeTerms, ...refundTerms, ...evictionTerms, ...custodyWelfareTerms]
     .filter(w => w.length >= 4 || (w === 'fee' || w === 'fees'))
     .filter(w => !QUERY_STOP.has(w) && !BOILERPLATE_TERMS.has(w)))];
   if (!words.length) return '';
@@ -903,7 +994,10 @@ function recordLead(chunk, maxSentences = 2, maxChars = 520, query = null) {
   // into a citizen's answer, because joining the lines erases the table. A
   // semicolon separates clauses in drafted legal prose ("… when: (a) …; (b) …"),
   // so it counts as sentence punctuation here; table columns do not use it.
-  if (body.length > 300 && (body.match(/[.!?;](?:\s|$)/g) || []).length < 2) return '';
+  const punctCount = (body.match(/[.!?;](?:\s|$)/g) || []).length;
+  const singleLongStatutorySentence = punctCount === 1 && /[.!?]\s*$/.test(body) && body.length <= 750
+    && /\b(shall|may|whoever|nothing\s+in|provided|court|offence|bail|punishable|entitled)\b/i.test(body);
+  if (body.length > 300 && punctCount < 2 && !singleLongStatutorySentence) return '';
   const windowed = query ? onTopicWindow(body, query, maxSentences) : '';
   const clipped = clipSentences(windowed || body, maxSentences, maxChars);
   // A quote that lands on a bare list marker ("… under one of the categories:
@@ -1068,11 +1162,13 @@ function detectQueryIntent(query, domain) {
   // synthesiser at all.
   if (/\b(punish\w*|penalt\w*|sentenc\w*|imprison\w*)\b/i.test(q) || /\b(saza|sazaa|sazayen)\b/i.test(q) || /(سزا|سزائیں|سزاؤں)/.test(q)) return 'punishment';
   // Specific domain patterns (checked before general 'how-to')
+  // Bail MUST be checked before police-fir so pre-arrest bail against an FIR
+  // is never misclassified as generic police-station FIR registration.
+  if (/\b(bail|pre[- ]?arrest|anticipatory|remand|zamanat|498)\b/i.test(q) || /ضمانت/.test(q)) return 'bail';
   if (/\b(fir|police|report|cognizable|arrest)\b/i.test(q) || /(پولیس|ایف\s*آئی\s*آر)/.test(q)) return 'police-fir';
   if (/\b(recovery|loan|debt|money back|paisa)\b/i.test(q)) return 'recovery';
   if (/\b(property|land|house|rent|tenant|evict|registry|possession|zameen|jaidad|qabza\w*|kabza\w*|makan|makaan|kiraya|kirayedar)\b/i.test(q) || /(جائیداد|زمین|قبضہ|قبضے|مکان|کرایہ)/.test(q)) return 'property';
   if (/\b(divorce|khula|dissolution|maintenance|custody|family|talaq|nafaqa|nafaqah|hizanat|nikah)\b/i.test(q) || /(طلاق|خلع|نفقہ|حضانت|نکاح)/.test(q)) return 'family';
-  if (/\b(bail|arrest|remand|zamanat)\b/i.test(q)) return 'bail';
   if (/\b(consumer|defective|substandard|service provider)\b/i.test(q) || /صارف/.test(q)) return 'consumer';
   if (/\b(legal notice|demand notice)\b/i.test(q)) return 'legal-notice';
   if (/\b(injunction|stay order|temporary injunction)\b/i.test(q)) return 'injunction';
@@ -1092,26 +1188,40 @@ function detectQueryIntent(query, domain) {
   return 'general';
 }
 
+const EDUCATION_DOC_RE = /^(?:edu_|hec_|gcuh_|student_rights|education_student_rights|sindh_higher_education|sindh_hec_|punjab_hed_|kp_qac_|baloch_chte_|federal_mofept_|gb_doecgb_|pbm_education_|navttc_)/i;
+
 // Convert chunk keys/titles to human-readable topic labels for answer synthesis.
 function topicFromChunk(chunk) {
+  const docId = String(chunk.docId || '');
   const key = String(chunk.key || '').toLowerCase();
   const rawTitle = String(chunk.chunkTitle || chunk.title || '');
   // Corpus authoring labels ("LAW:", ". COVERAGE: PARTIAL.") are plumbing, not law.
   const title = displayTitle(rawTitle);
 
-  // Student/education domain keys
-  if (/student.*right|education.*right/.test(key)) return 'fair treatment and access to education';
-  if (/fee.*refund|refund.*rule/.test(key)) return 'fee refund policies';
-  if (/harassment.*policy|anti.*harassment/.test(key)) return 'protection from harassment';
-  if (/discipline|due.*process|grievance/.test(key)) return 'disciplinary procedures and fair hearing';
-  if (/examination|exam.*right/.test(key)) return 'examination rules and rechecking';
-  if (/hostel/.test(key)) return 'hostel rules and facilities';
-  if (/scholarship|financial.*aid/.test(key)) return 'scholarships and financial aid';
-  if (/admission|enrollment/.test(key)) return 'admission policies';
-  if (/transport|safety/.test(key)) return 'transport and campus safety';
-  if (/academic.*rule|probation/.test(key)) return 'academic rules and probation';
-  if (/student.*welfare/.test(key)) return 'student welfare and support';
-  if (/degree.*recog|attestation/.test(key)) return 'degree recognition and attestation';
+  // BISP / 8171 programme keys — never label as education disciplinary rules.
+  if (docId === 'bisp_8171_programme_procedures') {
+    if (/grievance|complaint/.test(key)) return 'BISP 8171 beneficiary complaint channels and fraud warnings';
+    if (/registration_steps/.test(key)) return 'Benazir Kafaalat registration and first-installment steps';
+    if (/portal_functions/.test(key)) return '8171 web portal eligibility check functions';
+    if (/pmt|cutoff|eligibility/.test(key)) return 'Benazir Kafaalat eligibility and NSER/PMT assessment';
+  }
+
+  // Student/education domain keys — strictly scoped to education documents so
+  // non-education grievance records (e.g. BISP) are never mislabelled.
+  if (EDUCATION_DOC_RE.test(docId)) {
+    if (/student.*right|education.*right/.test(key)) return 'fair treatment and access to education';
+    if (/fee.*refund|refund.*rule/.test(key)) return 'fee refund policies';
+    if (/harassment.*policy|anti.*harassment/.test(key)) return 'protection from harassment';
+    if (/discipline|due.*process|grievance/.test(key)) return 'disciplinary procedures and fair hearing';
+    if (/examination|exam.*right/.test(key)) return 'examination rules and rechecking';
+    if (/hostel/.test(key)) return 'hostel rules and facilities';
+    if (/scholarship|financial.*aid/.test(key)) return 'scholarships and financial aid';
+    if (/admission|enrollment/.test(key)) return 'admission policies';
+    if (/transport|safety/.test(key)) return 'transport and campus safety';
+    if (/academic.*rule|probation/.test(key)) return 'academic rules and probation';
+    if (/student.*welfare/.test(key)) return 'student welfare and support';
+    if (/degree.*recog|attestation/.test(key)) return 'degree recognition and attestation';
+  }
 
   // Skip case law chunks for topic labels
   if (/^case_/i.test(key) || /judg|precedent/i.test(String(chunk.documentType || ''))) return null;
@@ -1164,6 +1274,282 @@ function synthesizePlainAnswer(query, chunks, domain, isRoman, isUrdu = false) {
   return synthesizeEnglishAnswer(query, intent, uniqueTopics, domain, chunks);
 }
 
+// Evidence-gated plain-language explanations for high-stakes multi-statute or
+// procedural questions (pre-arrest bail, Khula + custody, university due process).
+// Every legal statement is gated by the specific retrieved chunk(s) present in
+// `chunks` — never inventing unretrieved sections, deadlines, portals, or outcomes.
+function buildPreArrestBailSynthesis(query, chunks, lang = 'en') {
+  const q = String(query || '');
+  const isPreArrest = /\b(pre[- ]?arrest|anticipatory|before\s+arrest|giraftari\s+se\s+pehle|498)\b/i.test(q) || /قبل\s*از\s*گرفتاری|ضمانت/.test(q);
+  if (!isPreArrest) return '';
+  const list = chunks || [];
+  const has498 = list.some(c => /^498$/i.test(String(c?.key || '')));
+  const has498A = list.some(c => /^498A$/i.test(String(c?.key || '')));
+  const has489F = list.some(c => c?.docId === 'ppc_1860' && /^489F$/i.test(String(c?.key || '')));
+  const hasBailProc = list.some(c => /BAIL_PROCEDURE|PRE_ARREST_BAIL/i.test(String(c?.key || '')));
+  if (!has498 && !has498A && !hasBailProc) return '';
+
+  const parts = [];
+  if (lang === 'ur') {
+    if (has498 && has498A) {
+      parts.push('ضابطہ فوجداری (CrPC) کے تحت دفعہ 498 ہائی کورٹ اور سیشنز کورٹ کو ضمانت دینے کا اختیار دیتی ہے، جبکہ دفعہ 498A ایک قانونی پابندی ہے: جس شخص کے خلاف کوئی مقدمہ درج نہ ہو اسے ضمانت نہیں دی جا سکتی، اور قبل از گرفتاری ضمانت میں درخواست گزار کی عدالت میں ذاتی حاضری دفعہ 498A کے تحت اہم ہوتی ہے (متعلقہ عدالتی طریقۂ کار کے تابع)، اور ضمانت کا حکم صرف اسی درج شدہ مقدمے تک محدود ہوتا ہے۔');
+    } else if (has498) {
+      parts.push('ضابطہ فوجداری (CrPC) کے دستیاب ریکارڈ کے مطابق دفعہ 498 ہائی کورٹ اور سیشنز کورٹ کو ضمانت دینے (یا پولیس افسر یا مجسٹریٹ کی مقرر کردہ ضمانت کم کرنے) کا اختیار دیتی ہے۔ قبل از گرفتاری ضمانت کی منظوری مقدمے کے حقائق، قانونی شرائط اور عدالت کی صوابدید پر منحصر ہوتی ہے۔');
+    } else if (has498A) {
+      parts.push('دستیاب ریکارڈ میں ضابطہ فوجداری (CrPC) کی دفعہ 498A خود ضمانت دینے کا اختیار نہیں بلکہ ایک قانونی پابندی بیان کرتی ہے (اس کے متن میں دفعہ 497 اور دفعہ 498 کا حوالہ موجود ہے، تاہم دفعہ 498 کا الگ متن اس سوال کے ریکارڈ میں شامل نہیں ہے): دفعہ 498A کے تحت جس شخص کے خلاف کوئی مقدمہ درج نہ ہو اسے ضمانت نہیں دی جا سکتی، قبل از گرفتاری ضمانت میں درخواست گزار کی عدالت میں ذاتی حاضری اہم ہوتی ہے (متعلقہ عدالتی طریقۂ کار کے تابع)، اور ضمانت کا حکم صرف اسی درج شدہ مقدمے تک محدود ہوتا ہے۔');
+    }
+    if (has489F) {
+      parts.push('تعزیراتِ پاکستان کی دفعہ 489F بددیانتی سے چیک جاری کرنے اور اس کے باؤنس ہونے کے جرم سے متعلق ہے (جس کی سزا تین سال تک قید، جرمانہ یا دونوں ہو سکتی ہے، الا یہ کہ ملزم ثابت کرے کہ اس نے بینک میں انتظام کیا تھا اور غلطی بینک کی تھی)۔ دفعہ 489F کے تحت ایف آئی آر درج ہونے سے ضمانت خود بخود یقینی نہیں ہو جاتی — ضمانت کا فیصلہ مقدمے کے حقائق اور عدالت کی صوابدید پر منحصر ہوتا ہے۔');
+    }
+    if (hasBailProc) {
+      parts.push('دستیاب طریقۂ کار کے ریکارڈ کے مطابق قبل از گرفتاری ضمانت کی درخواست سیشنز کورٹ یا ہائی کورٹ میں (عموماً ایف آئی آر کی نقل، شناختی کارڈ، ضمانتی مچلکوں اور معاون دستاویزات کے ساتھ) دائر کی جاتی ہے؛ عدالت عبوری ضمانت اور استغاثہ کو نوٹس کے بعد سماعت کر کے ضمانت کی توثیق یا منسوخی کا فیصلہ کرتی ہے۔');
+    }
+    return parts.join(' ');
+  }
+  if (lang === 'roman') {
+    if (has498 && has498A) {
+      parts.push('CrPC ke tehat Section 498 High Court aur Court of Session ko bail dene ka ikhtiyar deti hai, jabke Section 498A ek qanooni pabandi (statutory restriction) hai: kisi aise shakhs ko bail nahi di ja sakti jis ke khilaf koi muqadma darj na ho, aur pre-arrest bail ke liye applicant ki adalat mein zaati haziri Section 498A ke tehat ahem hoti hai (mutaliqa adalati tareeqa-e-kar ke tabey), aur bail ka hukum sirf usi darj shuda muqadmay par laagu hota hai.');
+    } else if (has498) {
+      parts.push('CrPC ke dastiyab record ke mutabiq Section 498 High Court aur Court of Session ko bail dene (ya police officer ya Magistrate ki muqarrar karda bail kam karne) ka ikhtiyar deti hai. Pre-arrest bail ka faisla haqaiq, qanooni sharait aur adalat ki sawabdeed (judicial discretion) par munhasir hota hai.');
+    } else if (has498A) {
+      parts.push('Dastiyab record mein CrPC ki Section 498A khud bail dene ka ikhtiyar nahi balke ek qanooni pabandi (statutory restriction) bayan karti hai (is ke matn mein Section 497 aur Section 498 ka hawala hai, taham Section 498 ka alag matn is sawal ke retrieved records mein shamil nahi hai): Section 498A ke tehat jis ke khilaf koi muqadma darj na ho usay bail nahi di ja sakti, pre-arrest bail mein applicant ki adalat mein zaati haziri ahem hoti hai (mutaliqa adalati tareeqa-e-kar ke tabey), aur bail ka hukum sirf usi darj shuda muqadmay par laagu hota hai.');
+    }
+    if (has489F) {
+      parts.push('Pakistan Penal Code ki Section 489-F baddiyanti se aisa cheque jari karne se mutaliq hai jo dishonour ho jaye (saza teen saal tak qaid, jurmana ya dono ho sakti hai, jab tak mulzim sabit na kare ke us ne bank mein intizam kiya tha aur ghalti bank ki thi). Section 489-F ki FIR darj hone se pre-arrest bail khud-ba-khud yaqeeni nahi hoti — bail ka faisla haqaiq aur adalat ki sawabdeed (judicial discretion) par munhasir hota hai.');
+    }
+    if (hasBailProc) {
+      parts.push('Dastiyab bail procedure record ke mutabiq pre-arrest bail ki darkhwast Sessions Court ya High Court mein (aam tor par FIR ki copy, CNIC, surety bonds aur mutaliqa documents ke saath) dair ki jati hai; adalat interim bail aur prosecution ko notice ke baad dono fareeqon ko sun kar bail confirm ya recall karti hai.');
+    }
+    return parts.join(' ');
+  }
+  if (has498 && has498A) {
+    parts.push('Under the Code of Criminal Procedure (CrPC), Section 498 empowers the High Court and Court of Session to direct admission to bail, whereas Section 498-A sets a statutory restriction: a court cannot grant bail where no case stands registered, the applicant\'s personal presence in Court is important for pre-arrest bail under Section 498-A (subject to applicable judicial treatment), and any bail order applies only to the specific registered case.');
+  } else if (has498) {
+    parts.push('Under the retrieved Section 498 of the Code of Criminal Procedure (CrPC), the High Court and Court of Session have power to direct that a person be admitted to bail (or to reduce bail required by a police officer or Magistrate). Whether pre-arrest bail is granted depends on the facts, applicable statutory conditions, and the court\'s judicial discretion.');
+  } else if (has498A) {
+    parts.push('Among the retrieved statutory records, Section 498-A of the Code of Criminal Procedure (CrPC) sets a statutory restriction rather than an independent bail-granting power (it refers to sections 497 and 498, though the text of Section 498 itself was not retrieved for this query): under Section 498-A, a court cannot grant bail where no case stands registered, the applicant\'s personal presence in Court is important for pre-arrest bail (subject to applicable judicial treatment), and any bail order applies only to the specific registered case.');
+  }
+  if (has489F) {
+    parts.push('Section 489-F of the Pakistan Penal Code covers dishonestly issuing a cheque that is dishonoured on presentation (punishable with imprisonment up to three years, or fine, or both, unless the accused establishes that bank arrangements were made and the bank was at fault). A registered Section 489-F FIR does not automatically guarantee pre-arrest bail — whether bail is granted depends on the facts and the court\'s judicial discretion.');
+  }
+  if (hasBailProc) {
+    parts.push('Based on the retrieved bail procedure record, a pre-arrest bail application is filed before the Sessions Court or High Court (with supporting documents such as a copy of the FIR, CNIC, and surety bonds); the court may consider interim pre-arrest bail with notice to the prosecution before deciding after hearing both sides whether to confirm or recall it.');
+  }
+  return parts.join(' ');
+}
+
+function buildKhulaCustodySynthesis(query, chunks, lang = 'en') {
+  const q = String(query || '');
+  const asksKhula = /\bkhula\b|خلع/i.test(q);
+  const asksCustody = /\b(custody|hizanat)\b|حضانت/i.test(q) || (asksKhula && /\b(child|children|minor|bacha|bachon)\b|بچوں/i.test(q));
+  if (!asksKhula || !asksCustody) return '';
+  const list = chunks || [];
+  const hasKhula = list.some(c => /KHULA/i.test(String(c?.key || '')) || (c?.docId === 'family_laws_1961' && /^2$/i.test(String(c?.key || ''))));
+  const hasCustody = list.some(c => /CUSTODY/i.test(String(c?.key || '')) || (c?.docId === 'family_laws_1961' && /^(?:17|25)$/i.test(String(c?.key || ''))));
+  if (!hasKhula || !hasCustody) return '';
+  const hasGwaRef = list.some(c => /Guardians and Wards Act,\s*1890/i.test(String(c?.text || ''))
+    || (c?.docId === 'family_laws_1961' && /^(?:17|25)$/i.test(String(c?.key || ''))));
+
+  if (lang === 'ur') {
+    return `1. خلع دائر کرنے کا طریقہ: بیوی فیملی کورٹ میں تنسیخِ نکاح (خلع) کا دعویٰ دائر کرتی ہے۔ عدالت شوہر کو نوٹس جاری کرتی ہے اور مصالحت (reconciliation) کی کوشش کرتی ہے؛ مصالحت ناکام ہونے پر عدالت خلع کی ڈگری دے سکتی ہے اور دستیاب ریکارڈ کے مطابق بیوی کو مہر (یا اس کا حصہ) واپس کرنے کی ہدایت کی جا سکتی ہے۔\n\n2. بچوں کی حضانت (Custody): خلع دائر کرنے یا لینے سے ماں خود بخود بچوں کی حضانت سے محروم نہیں ہو جاتی۔ ${hasGwaRef ? 'گارڈینز اینڈ وارڈز ایکٹ 1890 اور مسلم پرسنل لاء کے تحت ' : ''}حضانت کے معاملات میں بچے کی فلاح و بہبود (welfare / best interest of the child) سب سے مقدم اصول ہے۔ عدالت بچے کی مجموعی فلاح، عمر، جنس اور اگر بچہ سمجھ دار ہو تو اس کی رائے کو دیکھ کر فیصلہ کرتی ہے؛ حضانت صرف عمر کی بنیاد پر خود بخود منتقل نہیں ہو جاتی۔`;
+  }
+  if (lang === 'roman') {
+    return `1. Khula file karne ka tareeqa: Biwi Family Court mein dissolution of marriage (Khula) ka suit dair karti hai. Court shohar ko notice bhejti hai aur reconciliation (sulah) ki koshish karti hai; agar sulah na ho to court Khula grant kar sakti hai aur dastiyab record ke mutabiq biwi ko Mehr ya us ka hissa wapas karne ki hidayat ho sakti hai.\n\n2. Bachon ki custody (Hizanat): Khula file karne se maa khud-ba-khud bachon ki custody nahi khoti. ${hasGwaRef ? 'Guardians and Wards Act, 1890 aur Muslim Personal Law ke tehat ' : ''}custody ke mamlat mein bachay ki falah-o-behbood (welfare / best interest of the child) sab se ahem usool hai. Adalat bachay ki overall welfare, umar, gender aur agar bacha samajhdar ho to us ki preference ko dekh kar faisla karti hai — custody sirf umar ki buniyad par khud-ba-khud transfer nahi hoti.`;
+  }
+  return `1. Filing for Khula: A wife initiates Khula by filing a suit for dissolution of marriage in the Family Court. The court issues notice to the husband and attempts reconciliation; if reconciliation fails, the court may grant Khula and, per the retrieved record, the wife may be required to return the dower (Mehr) or part of it.\n\n2. Child custody: Filing for Khula does not automatically mean the mother loses custody of her children. ${hasGwaRef ? 'Under the Guardians and Wards Act, 1890 read with Muslim Personal Law (cited in the retrieved custody record), ' : 'Under Pakistani custody law, '}the welfare and best interest of the child is the paramount consideration. Custody is decided on the child's overall welfare — taking into account age, gender, and the child's preference where the child is old enough — rather than an automatic age-based transfer.`;
+}
+
+function buildDisciplineSynthesis(query, chunks, lang = 'en') {
+  const q = String(query || '');
+  const list = chunks || [];
+  const hasDueProcess = list.some(c => /^DISCIPLINARY_PROCEEDINGS$|^SHOW_CAUSE_NOTICE$/i.test(String(c?.key || '')));
+  const hasAppeal = list.some(c => /^RIGHT_TO_APPEAL$/i.test(String(c?.key || '')));
+  const hasGrievance = list.some(c => /^GRIEVANCE_REDR+ESSAL$/i.test(String(c?.key || '')));
+  const hasFramework = list.some(c => /^APPLICABLE_LAW_AND_AUTHORITY$/i.test(String(c?.key || '')));
+  if (!hasDueProcess && !hasAppeal && !hasGrievance && !hasFramework) return '';
+  const hasArticle199Evidence = list.some(c => /\barticle\s*199\b/i.test(`${c?.text || ''} ${c?.chunkTitle || ''} ${c?.title || ''}`));
+  const hasOmbudsmanEvidence = list.some(c => /\bombudsman\b|\bmohtasib\b/i.test(`${c?.text || ''} ${c?.chunkTitle || ''} ${c?.title || ''}`));
+
+  const mentionsResult = /\b(result|transcript|marks|grade|semester)\b|نتیجہ|رزلٹ/i.test(q);
+  const mentionsNoNotice = /\b(without\s+(?:any\s+)?(?:show.?cause|hearing|notice)|bina\s+show.?cause|baghair\s+show.?cause|no\s+(?:show.?cause\s+)?notice|no\s+hearing)\b|بغیر\s+شو\s*کاز/i.test(q);
+  const mentionsHec = /\bhec\b/i.test(q);
+
+  const extUr = hasOmbudsmanEvidence && hasArticle199Evidence
+    ? '؛ اگر اندرونی طور پر معاملہ حل نہ ہو تو بدانتظامی کی صورت میں صوبائی یا وفاقی محتسب (Ombudsman) یا آئین کے آرٹیکل 199 کے تحت ہائی کورٹ سے رجوع کیا جا سکتا ہے۔'
+    : (hasArticle199Evidence
+      ? '؛ اگر اندرونی طور پر معاملہ حل نہ ہو تو آئین کے آرٹیکل 199 کے تحت ہائی کورٹ سے رجوع کیا جا سکتا ہے۔'
+      : (hasOmbudsmanEvidence
+        ? '؛ اگر اندرونی طور پر معاملہ حل نہ ہو تو بدانتظامی کی صورت میں متعلقہ محتسب (Ombudsman) سے رجوع کیا جا سکتا ہے۔'
+        : '۔'));
+  const extRoman = hasOmbudsmanEvidence && hasArticle199Evidence
+    ? '; agar internal mechanism se hal na nikle to maladministration par Provincial ya Federal Ombudsman ya Constitution ke Article 199 ke tehat High Court se rujoo kiya ja sakta hai.'
+    : (hasArticle199Evidence
+      ? '; agar internal mechanism se hal na nikle to Constitution ke Article 199 ke tehat High Court se rujoo kiya ja sakta hai.'
+      : (hasOmbudsmanEvidence
+        ? '; agar internal mechanism se hal na nikle to maladministration par relevant Ombudsman se rujoo kiya ja sakta hai.'
+        : '.'));
+  const extEn = hasOmbudsmanEvidence && hasArticle199Evidence
+    ? '; if internal remedies do not resolve the matter, the records note recourse to the Provincial or Federal Ombudsman (for maladministration) or a High Court writ petition under Article 199.'
+    : (hasArticle199Evidence
+      ? '; if internal remedies do not resolve the matter, the records note recourse to a High Court writ petition under Article 199.'
+      : (hasOmbudsmanEvidence
+        ? '; if internal remedies do not resolve the matter, the records note recourse to the relevant Ombudsman for maladministration.'
+        : '.'));
+
+  const parts = [];
+  if (lang === 'ur') {
+    if (mentionsResult) {
+      parts.push('ہر معاملے میں نتیجہ روکنا خود بخود غیر قانونی ثابت نہیں ہوتا کیونکہ تعلیمی یا انتظامی پابندیاں یونیورسٹی کے اپنے قواعد و ضوابط کے تابع ہوتی ہیں۔');
+    }
+    if (hasDueProcess) {
+      parts.push(`تاہم جہاں تادیبی کارروائی شامل ہو، دستیاب مستند ریکارڈ کے مطابق مناسب طریقۂ کار (due process) ضروری ہے: تحریری شو کاز نوٹس جس میں واضح الزامات درج ہوں، جواب دینے کا مناسب موقع، قابلِ اطلاق صورت میں ذاتی سماعت (personal hearing)، اور مدلل فیصلہ۔${mentionsNoNotice ? ' نوٹس یا سماعت کے بغیر کارروائی ایک اہم طریقۂ کار کی خامی (procedural irregularity) بن سکتی ہے۔' : ''}`);
+    }
+    if (hasAppeal || hasGrievance) {
+      parts.push(`دستیاب ریکارڈ کے مطابق آپ یونیورسٹی کے اپنے قواعد کے تحت وائس چانسلر، سنڈیکیٹ یا مقررہ اپیل اتھارٹی کو داخلی اپیل کر سکتے ہیں (بشمول نوٹس یا سماعت نہ دینے جیسی طریقۂ کار کی خامی کی بنیاد پر)${extUr}`);
+    }
+    if (mentionsHec && (hasFramework || hasGrievance)) {
+      parts.push('دستیاب ریکارڈ میں ذکر ہے کہ HEC کی ہدایات طالب علموں کے due process اور شکایات کے ازالے پر لاگو ہوتی ہیں، تاہم مخصوص طریقۂ کار اور فورم آپ کی یونیورسٹی کے statutes اور متعلقہ قواعد پر منحصر ہیں (اس ریکارڈ میں HEC کا کوئی مخصوص شکایتی پورٹل یا مقررہ مدت درج نہیں ہے)۔');
+    }
+    return parts.join(' ');
+  }
+  if (lang === 'roman') {
+    if (mentionsResult) {
+      parts.push('Har surat mein result rokna khud-ba-khud ghair-qanooni nahi hota kyunke academic ya administrative holds university ke apne statutes aur rules ke tabey hote hain.');
+    }
+    if (hasDueProcess) {
+      parts.push(`Taham jahan disciplinary action shamil ho, dastiyab verified records ke mutabiq due process laazmi hai: tehreeri notice (show-cause notice) jis mein wazeh ilzamat darj hon, jawab dene ka munasib mauqa, jahan laagu ho wahan personal hearing, aur reasoned decision.${mentionsNoNotice ? ' Show-cause notice ya hearing ke baghair karwai procedural irregularity (tareeqa-e-kar ki khami) ban sakti hai.' : ''}`);
+    }
+    if (hasAppeal || hasGrievance) {
+      parts.push(`Retrieved records ke mutabiq aap apni university ke statutes ke tehat Vice-Chancellor, Syndicate ya designated Appellate Authority ke samne internal appeal dair kar sakte hain (no notice ya no hearing jaisi procedural irregularity ki buniyad par)${extRoman}`);
+    }
+    if (mentionsHec && (hasFramework || hasGrievance)) {
+      parts.push('Retrieved records ke mutabiq HEC guidelines due process aur student grievances ka zikr karti hain, lekin asal tareeqa-e-kar har university ke apne statutes aur laagu rules se tay hota hai (is corpus mein HEC ka koi khaas complaint portal ya guaranteed karwai darj nahi hai).');
+    }
+    return parts.join(' ');
+  }
+  if (mentionsResult) {
+    parts.push('Withholding a result is not automatically unlawful in every situation, as academic or administrative holds are governed by the university\'s own statutes and regulations.');
+  }
+  if (hasDueProcess) {
+    parts.push(`However, where disciplinary action is involved, the retrieved due-process records require written notice specifying the allegations, a reasonable opportunity to respond, a personal hearing where applicable, and a reasoned decision.${mentionsNoNotice ? ' Proceeding without a show-cause notice or hearing can constitute a material procedural irregularity under university statutes and natural-justice principles.' : ''}`);
+  }
+  if (hasAppeal || hasGrievance) {
+    parts.push(`Based on the retrieved appeal records, you may pursue an internal appeal to the Vice-Chancellor, Syndicate, or designated Appellate Authority under your university's statutes (including on grounds of procedural irregularity such as no notice or no hearing)${extEn}`);
+  }
+  if (mentionsHec && (hasFramework || hasGrievance)) {
+    parts.push('While the retrieved records note that HEC guidelines address student due process and grievance mechanisms, the exact procedure is governed by your university\'s statutes and applicable rules, and the records do not publish a specific HEC complaint portal URL or guarantee HEC intervention.');
+  }
+  return parts.join(' ');
+}
+
+function buildAcademicGrievanceSynthesis(query, chunks, lang = 'en', domain = '') {
+  if (domain !== 'education') return '';
+  const q = String(query || '');
+  // Keep harassment and withheld-result disciplinary due-process on their own paths.
+  if (/\b(harass\w*|molest\w*|sexual|stalk\w*)\b|ہراس/i.test(q)) return '';
+  const isWithheldResult = /\bresult\b/i.test(q) && /\b(withh(?:e|o)ld|rok\w*|show.?cause|without\s+(?:any\s+)?(?:hearing|notice))\b/i.test(q);
+  if (isWithheldResult) return '';
+
+  const isAcademicMarkingOrGrievance = /\b(recheck\w*|re[\s-]?evaluat\w*|unfair\s+(?:mark\w*|grad\w*|fail\w*)|fail(?:ing|ed|s)?|personal\s+grudge|dushmani|guss[ae]|discriminat\w*|retaliat\w*|bias\w*)\b/i.test(q)
+    || (/\b(teacher\w*|professor\w*|lecturer\w*|ustad)\b/i.test(q) && /\b(mark(?:s|ing)|grad(?:e|es|ing)|fail\w*|unfair\w*|grudge|dushmani|guss[ae]|misconduct|grievance|complaint)\b/i.test(q));
+  if (!isAcademicMarkingOrGrievance) return '';
+
+  const list = chunks || [];
+  const hasRecheck = list.some(c => /^RE_EVALUATION_AND_RECHECKING$|^STUDENT_EXAMINATION_RIGHTS$/i.test(String(c?.key || '')));
+  const hasExamGrievance = list.some(c => /^EXAMINATION_GRIEVANCE_AND_APPEAL$/i.test(String(c?.key || '')));
+  const hasGrievance = list.some(c => /^GRIEVANCE_REDR+ESSAL$|^RIGHT_TO_APPEAL$/i.test(String(c?.key || '')));
+  if (!hasRecheck && !hasExamGrievance && !hasGrievance) return '';
+
+  const isSchool = /\b(schools?|primary\s+school|high\s+school|my\s+child|mera\s+bacha|meri\s+bachi)\b|اسکول/i.test(q)
+    && !/\b(universit(?:y|ies)|professor\w*|semester|cgpa)\b/i.test(q);
+  const isCollege = /\b(colleges?|intermediate|fsc|hssc|bise|board\s+exam)\b|کالج/i.test(q)
+    && !/\b(universit(?:y|ies)|professor\w*)\b/i.test(q);
+  const isPrivate = /\bprivate\b/i.test(q);
+  const isPublic = /\b(public|government|govt|sarkari)\b/i.test(q);
+  const isPureRecheck = /\b(recheck\w*|re[\s-]?evaluat\w*)\b/i.test(q)
+    && !/\b(grudge|dushmani|guss[ae]|discriminat\w*|retaliat\w*|bias\w*|unfair\w*\s+fail\w*|deliberat\w*|refus\w*\s+re[\s-]?evaluat)\b/i.test(q);
+  const hasBiasOrRetaliation = /\b(grudge|dushmani|guss[ae]|discriminat\w*|retaliat\w*|bias\w*|deliberat\w*|jaan\s*boojh|jan\s*bujh|unfair\w*)\b/i.test(q);
+
+  if (isSchool) {
+    if (lang === 'ur') {
+      return 'اسکول کی سطح پر استاد کی طرف سے غیر منصفانہ فیل کرنے یا ذاتی رنجش کی شکایت کے لیے مقامی مستند ذخیرے (verified corpus) میں صوبائی اسکول ایجوکیشن ریگولیٹری قوانین یا نجی اسکول اتھارٹیز کے مخصوص شکایتی قواعد شامل نہیں ہیں، اس لیے میں کسی مخصوص اسکول قانون، مقررہ مدت یا پورٹل کا اندازہ نہیں لگاؤں گا۔ عام عملی صورت میں دو معاملات الگ ہوتے ہیں: (1) اسکول کے اندرونی امتحانات یا استاد کے رویے کے لیے تحریری شواہد (امتحانی کاپیاں، نتائج، پیغامات) محفوظ کر کے اسکول پرنسپل / انتظامیہ کو تحریری شکایت دی جاتی ہے اور حل نہ ہونے پر متعلقہ صوبائی/ضلعی ایجوکیشن ڈیپارٹمنٹ یا پرائیویٹ اسکول ریگولیٹر کا موجودہ طریقہ تصدیق کیا جاتا ہے؛ (2) اگر معاملہ میٹرک/انٹرمیڈیٹ بورڈ (BISE) کے امتحان کا ہو تو دستیاب ریکارڈ کے مطابق متعلقہ BISE بورڈ میں ری چیکنگ یا اپیل کی جا سکتی ہے (مدت اور فیس ہر بورڈ کے اپنے قواعد کے مطابق مختلف ہو سکتی ہے)۔ براہِ کرم بتائیں کہ اسکول سرکاری ہے یا نجی، یہ اسکول کا اندرونی امتحان ہے یا بورڈ کا، اور آپ کس صوبے/شہر میں ہیں۔';
+    }
+    if (lang === 'roman') {
+      return 'School level par teacher ki taraf se unfair failing ya zaati dushmani ki shikayat ke liye is verified corpus mein provincial school-education regulatory statutes ya private-school authority complaint rules shamil nahi hain — is liye main koi school statute, deadline ya complaint portal invent nahi karunga. Aam tor par do suratein alag hoti hain: (1) school ke internal test/assessment ya teacher misconduct ke liye marked papers aur written record sambhal kar School Principal / Management ko tehreeri shikayat di jati hai, aur hal na hone par apne province/district ke education department (public school) ya private-school regulatory authority ka maujooda tareeqa confirm kiya jata hai; (2) agar mamla Matric/Intermediate Board (BISE) exam ka ho to retrieved record ke mutabiq mutaliqa BISE mein rechecking/appeal ki darkhwast di ja sakti hai (exact fee aur deadline har board ke apne rules ke hisaab se alag hoti hai, is liye apne board ka official notice confirm karein). Baraye meharbani batayein ke school public hai ya private, yeh internal exam hai ya board exam, aur aap kis province/shehar mein hain.';
+    }
+    return 'For school-level teacher misconduct or unfair internal failing, please note an explicit corpus gap: this verified corpus covers university examination/grievance rules and general BISE board examination rights, and does not index provincial school-education regulatory statutes or private-school regulator complaint procedures — so I will not invent a specific school statute, deadline, or complaint portal. Practically, distinguish two paths: (1) for internal school assessments or teacher bias/retaliation, preserve graded work and written records, submit a dated written complaint to the School Principal / Head or school management, and verify the complaint channel of the relevant provincial/district education department (public school) or private-school regulatory authority (private school); (2) if the dispute involves a Matric/Intermediate Board (BISE) examination, the retrieved record notes that students may seek rechecking or appeal through the concerned BISE (exact procedures, fees, and deadlines vary by board and must be confirmed from your specific board\'s official rules). Please share whether the school is public or private, whether this is an internal assessment or a board exam, and your province/city.';
+  }
+
+  if (isCollege) {
+    if (lang === 'roman') {
+      return 'College level par sahi forum is baat par munhasir hai ke exam kis idaray ka hai: agar yeh Intermediate / BISE board exam hai to rechecking ya exam appeal mutaliqa BISE board ke rules ke tehat hoti hai (har board ki deadline aur fee alag hoti hai, apne board ka official schedule check karein); aur agar yeh degree college hai jo kisi university se affiliated hai to marking/rechecking aur grievance us affiliating university ke Controller of Examinations, Principal/Dean aur Grievance Committee ke rules ke tehat chalti hai. Baraye meharbani batayein ke yeh BISE board exam hai ya kisi university se affiliated degree program, aur college public hai ya private.';
+    }
+    if (lang === 'ur') {
+      return 'کالج کی سطح پر درست فورم اس بات پر منحصر ہے کہ امتحان کس ادارے کا ہے: اگر یہ انٹرمیڈیٹ / BISE بورڈ کا امتحان ہے تو ری چیکنگ یا اپیل متعلقہ بورڈ کے قواعد کے تحت ہوتی ہے (فیس اور مدت ہر بورڈ کے مطابق مختلف ہو سکتی ہے)؛ اور اگر یہ کسی یونیورسٹی سے الحاق شدہ ڈگری کالج ہے تو مارکنگ، ری چیکنگ اور شکایت اس الحاق کرنے والی یونیورسٹی کے کنٹرولر آف ایگزامینیشنز اور شکایتی کمیٹی کے قواعد کے تحت آتی ہے۔ براہِ کرم واضح کریں کہ یہ بورڈ کا امتحان ہے یا یونیورسٹی سے الحاق شدہ ڈگری پروگرام، اور کالج سرکاری ہے یا نجی۔';
+    }
+    return 'At the college level, the proper forum depends on the examining authority: for Intermediate / BISE board examinations, rechecking or examination appeals go to the concerned BISE under that board\'s own published rules and deadlines (which vary by board — verify with your specific BISE); for degree programs at an affiliated college, examination rechecking and academic grievances follow the affiliating university\'s Controller of Examinations, Principal/Dean, and grievance regulations. Please confirm whether this is a BISE board exam or a university-affiliated degree program, and whether the college is public or private.';
+  }
+
+  if (isPureRecheck) {
+    if (lang === 'ur') {
+      return 'دستیاب مستند ریکارڈ کے مطابق زیادہ تر جامعات طلبہ کو امتحانی کاپی کی **ری چیکنگ (rechecking)** (نمبروں کے جمع کی تصدیق اور یہ دیکھنا کہ تمام سوالات چیک ہوئے ہیں) اور/یا جہاں یونیورسٹی قواعد اجازت دیں وہاں **ری ایویلیوایشن (re-evaluation)** (کسی دوسرے ممتحن سے دوبارہ جانچ) کی درخواست دینے کا حق دیتی ہیں۔ اس کے لیے آپ کو مقررہ وقت کے اندر اور مقررہ فیس کے ساتھ **Controller of Examinations** کو درخواست دینی ہوتی ہے؛ درست مدت، فیس اور شرائط ہر یونیورسٹی کے اپنے امتحانی قواعد (examination regulations) کے مطابق مختلف ہوتی ہیں، اس لیے اپنی یونیورسٹی کا باقاعدہ نوٹیفکیشن تصدیق کریں۔';
+    }
+    if (lang === 'roman') {
+      return 'Retrieved records ke mutabiq zyada tar universities students ko answer script ki **rechecking** (total marks ki tasdeeq aur yeh check karna ke tamam sawalat mark hue hain) aur/ya jahan university rules ijazat dein wahan **re-evaluation** (kisi doosre examiner se dobara checking) ki darkhwast dene ka haq deti hain. Is ke liye aap ko muqarrar muddat aur fee ke saath **Controller of Examinations** ko apply karna hota hai; exact time limit, fee aur shartein har university ke apne examination regulations ke hisaab se mukhtalif hoti hain, is liye apni university ka official rule confirm karein.';
+    }
+    return 'Based on the retrieved university examination records, most universities allow students to apply to the **Controller of Examinations** for **rechecking** (verifying the total marks and confirming that all questions were evaluated) and/or **re-evaluation** (reassessment of the answer script by a different examiner, where permitted by the university\'s rules). Applications must be submitted within the university\'s prescribed time limit and with the prescribed fee; exact deadlines, fees, and eligibility conditions vary by university, so confirm your own university\'s examination regulations before applying.';
+  }
+
+  // University unfair marking / deliberate failing / discrimination / private-university grievance.
+  // Strictly evidence-gate Article 199 and Ombudsman mentions on explicit
+  // supporting text in the retrieved records so neither remedy can ever appear
+  // without retrieved backing.
+  const hasArticle199Evidence = list.some(c => /\barticle\s*199\b/i.test(`${c?.text || ''} ${c?.chunkTitle || ''} ${c?.title || ''}`));
+  const hasOmbudsmanEvidence = list.some(c => /\bombudsman\b|\bmohtasib\b/i.test(`${c?.text || ''} ${c?.chunkTitle || ''} ${c?.title || ''}`));
+  const hasHecGrievanceEvidence = list.some(c => /\bhec\b|higher\s+education\s+commission/i.test(`${c?.text || ''} ${c?.chunkTitle || ''} ${c?.title || ''}`));
+  const extPairEn = hasOmbudsmanEvidence && hasArticle199Evidence
+    ? 'Ombudsman complaints or a High Court writ petition under Article 199 (for illegality or mala fides)'
+    : (hasArticle199Evidence
+      ? 'a High Court writ petition under Article 199 (for illegality or mala fides)'
+      : (hasOmbudsmanEvidence ? 'an Ombudsman complaint' : ''));
+  const extPairRoman = hasOmbudsmanEvidence && hasArticle199Evidence
+    ? 'Ombudsman ya Constitution ke Article 199 ke tehat High Court writ (illegality ya mala fides par)'
+    : (hasArticle199Evidence
+      ? 'Constitution ke Article 199 ke tehat High Court writ (illegality ya mala fides par)'
+      : (hasOmbudsmanEvidence ? 'Ombudsman mein shikayat' : ''));
+  const extPairUr = hasOmbudsmanEvidence && hasArticle199Evidence
+    ? 'محتسب (Ombudsman) یا آئین کے آرٹیکل 199 کے تحت ہائی کورٹ رِٹ'
+    : (hasArticle199Evidence
+      ? 'آئین کے آرٹیکل 199 کے تحت ہائی کورٹ رِٹ'
+      : (hasOmbudsmanEvidence ? 'محتسب (Ombudsman) میں شکایت' : ''));
+
+  const hecNoteEn = hasHecGrievanceEvidence ? ' (and HEC-recognized private universities remain subject to applicable HEC guidelines)' : '';
+  const hecNoteRoman = hasHecGrievanceEvidence ? ' (aur HEC-recognized private universities par laagu HEC guidelines apply hoti hain)' : '';
+  const hecNoteUr = hasHecGrievanceEvidence ? ' (اور HEC سے تسلیم شدہ نجی جامعات پر متعلقہ HEC ہدایات لاگو ہوتی ہیں)' : '';
+
+  const sectorNoteEn = isPrivate
+    ? ` Because this involves a **private university**, internal examination regulations, re-evaluation rules, and the university's own charter/statutes are the primary framework${hecNoteEn}${extPairEn ? `; however, external remedies noted in general university records — such as ${extPairEn} — depend strictly on institutional/statutory status and are often narrower for private chartered universities, so confirm with a lawyer and check your university's charter before relying on external routes.` : '.'}`
+    : (isPublic
+      ? ` For a **public (statutory) university**, internal remedies under the University Act and Statutes come first${extPairEn ? `, and if internal remedies fail, the retrieved records note potential external escalation via ${extPairEn}${hasHecGrievanceEvidence ? ' or HEC as appropriate' : ''}.` : '.'}`
+      : ` Note that while internal grievance and re-evaluation mechanisms apply across universities under their own statutes/regulations${extPairEn ? `, external remedies noted in the retrieved records (such as ${extPairEn}) depend on whether the university is a **public (statutory)** or **private** chartered institution.` : ', external escalation options depend on whether the university is a **public (statutory)** or **private** chartered institution.'}`);
+  const sectorNoteRoman = isPrivate
+    ? ` Chunkeh yeh **private university** ka mamla hai, is liye university ka apna charter, statutes, examination regulations aur internal grievance committee buniyadi forum hain${hecNoteRoman}${extPairRoman ? `; taham bahar ke remedies jo general records mein darj hain — maslan ${extPairRoman} — university ke statutory/public status par munhasir hote hain aur private universities ke khilaf mehdood ho sakte hain, is liye bahar ki karwai se pehle apni university ka charter aur wakeel se tasdeeq karein.` : '.'}`
+    : (isPublic
+      ? ` **Public (statutory) university** mein pehle University Act aur Statutes ke tehat internal appeal/grievance poora kiya jata hai${extPairRoman ? `, aur agar hal na ho to retrieved records ke mutabiq ${extPairRoman}${hasHecGrievanceEvidence ? ' ya munasib surat mein HEC' : ''} se rujoo kiya ja sakta hai.` : '.'}`
+      : ` Yeh farq ahem hai ke internal rechecking aur grievance university ke apne rules ke tehat hoti hai${extPairRoman ? `, jabkeh external remedies (maslan ${extPairRoman}) is baat par depend karti hain ke university **public (statutory)** hai ya **private** chartered.` : ', aur bahar ke remedies university ke public ya private status par depend karte hain.'}`);
+  const sectorNoteUr = isPrivate
+    ? ` چونکہ یہ **نجی (private) یونیورسٹی** کا معاملہ ہے، اس لیے یونیورسٹی کا اپنا چارٹر، قواعد اور داخلی شکایتی کمیٹی بنیادی فورم ہیں${hecNoteUr}${extPairUr ? `؛ تاہم عمومی ریکارڈ میں مذکور بیرونی راستے — جیسے ${extPairUr} — ادارے کی قانونی/سرکاری حیثیت پر منحصر ہوتے ہیں اور نجی جامعات کے خلاف محدود ہو سکتے ہیں، اس لیے بیرونی کارروائی سے پہلے یونیورسٹی کا چارٹر اور وکیل سے مشورہ تصدیق کریں۔` : '۔'}`
+    : ` داخلی ری چیکنگ اور شکایت یونیورسٹی کے اپنے قواعد کے تحت ہوتی ہے${extPairUr ? `، جبکہ بیرونی راستے (مثلاً ${extPairUr}) اس بات پر منحصر ہیں کہ یونیورسٹی سرکاری (statutory) ہے یا نجی۔` : '۔'}`;
+
+  if (lang === 'ur') {
+    return `دستیاب مستند ریکارڈ کے مطابق اس صورتِ حال میں دو الگ راستے شامل ہیں:\n\n1. **ری چیکنگ / ری ایویلیوایشن (نمبروں کی جانچ):** اگر مسئلہ غلط مارکنگ یا غیر منصفانہ نمبروں کا ہے تو یونیورسٹی کے امتحانی قواعد کے تحت **Controller of Examinations** کو ری چیکنگ (کل نمبروں اور تمام سوالات کی جانچ) یا ری ایویلیوایشن (دوسرے ممتحن سے دوبارہ جانچ، جہاں قواعد اجازت دیں) کی درخواست دی جاتی ہے۔\n2. **ذاتی رنجش / امتیاز / بددیانتی کی باقاعدہ شکایت (Formal Grievance):** ${hasBiasOrRetaliation ? 'اگر الزام ذاتی رنجش، امتیاز یا جان بوجھ کر فیل کرنے کا ہو تو صرف ری چیکنگ کافی نہیں ہوتی — ' : ''}دستیاب ریکارڈ کے مطابق مرحلہ وار داخلی شکایت **Head of Department / Departmental Committee** (گریڈنگ تنازعات کے لیے)، پھر **Dean of Faculty**، **Controller of Examinations**، اور حل نہ ہونے پر **Vice-Chancellor / University Grievance Committee / Syndicate / Academic Council** کو تحریری شواہد کے ساتھ کی جاتی ہے۔${sectorNoteUr}\n\nمخصوص مدتیں، فیس اور طریقۂ کار ہر یونیورسٹی کے اپنے قواعد کے مطابق مختلف ہوتے ہیں، اس لیے اپنی یونیورسٹی کے examination اور grievance regulations ضرور چیک کریں۔`;
+  }
+  if (lang === 'roman') {
+    return `Retrieved records ke mutabiq is surat-e-haal mein do alag raaste shamil hain:\n\n1. **Rechecking / Re-evaluation (academic score review):** Agar masla galat ya unfair marking ka hai to university ke examination rules ke tehat **Controller of Examinations** ko **rechecking** (total marks aur unmarked sawalat ki verification) ya jahan rules allow karein wahan **re-evaluation** (doosre examiner se re-assessment) ki darkhwast di jati hai.\n2. **Formal Academic Grievance / Appeal (personal grudge, bias ya discrimination):** ${hasBiasOrRetaliation ? 'Agar ilzaam zaati dushmani, discrimination ya jaan-boojh kar fail karne ka ho to sirf rechecking kaafi nahi — ' : ''}retrieved grievance records ke mutabiq step-by-step tehreeri shikayat **Head of Department / Departmental Committee** (grading disputes ke liye), phir **Dean of Faculty**, **Controller of Examinations**, aur hal na hone par **Vice-Chancellor / Grievance Committee / Syndicate / Academic Council** ko saboot (marked work, rubric, emails) ke saath di jati hai.${sectorNoteRoman}\n\nExact deadlines, fees aur procedures har university ke apne statutes aur examination regulations ke hisaab se alag hoti hain — koi fixed deadline assume karne se pehle apni university ke rules confirm karein.`;
+  }
+  return `Based on the retrieved university examination and grievance records, this involves two distinct remedies:\n\n1. **Rechecking vs. Re-evaluation (score review):** To challenge unfair marking on an exam script, apply to the **Controller of Examinations** under your university's examination rules for **rechecking** (verification of total marks and whether all questions were marked) and/or **re-evaluation** (reassessment by a different examiner, where permitted by university regulations).\n2. **Formal Academic Grievance / Appeal (personal grudge, retaliation, or discrimination):** ${hasBiasOrRetaliation ? 'Where you allege personal grudge, bias, discrimination, or deliberate failing rather than a simple marking error, ' : ''}the retrieved grievance records set out an internal escalation ladder: file a written complaint with supporting evidence (graded scripts, rubrics, emails, prior requests) to the **Head of Department / Departmental Committee** (for grading disputes), escalating if unresolved to the **Dean of Faculty**, **Controller of Examinations**, and **Vice-Chancellor / University Grievance Committee / Academic Council or Syndicate**.${sectorNoteEn}\n\nSpecific filing deadlines, fees, and internal procedures vary by university — confirm your own institution's published examination and grievance regulations before acting.`;
+}
+
 function synthesizeEnglishAnswer(query, intent, topics, domain, chunks) {
   switch (intent) {
     case 'rights':
@@ -1188,13 +1574,21 @@ function synthesizeEnglishAnswer(query, intent, topics, domain, chunks) {
       return `Regarding fees and scholarships: universities in Pakistan are bound by HEC policies on fee structures and refunds. If you have a fee-related grievance, you can first raise it with your university's finance office or student affairs. For scholarships, the HEC and provincial governments have various programs — eligibility depends on your specific situation. The detailed rules depend on your university's regulations.`;
 
     case 'discipline':
-      return `In disciplinary matters, you have the right to due process. This generally means: you should be informed of the allegations against you, given a fair opportunity to respond, and the decision should follow the university's established procedures. A show-cause notice must be responded to within the given deadline. If you believe the process was unfair, you may have grounds for an appeal.`;
+      return buildDisciplineSynthesis(query, chunks, 'en')
+        || `In disciplinary matters, you have the right to due process under your university's statutes and applicable rules: written notice of allegations, a fair opportunity to respond, a hearing where applicable, and a reasoned decision.`;
 
-    case 'police-fir':
-      return `For filing an FIR or police matter: under Section 154 of the Code of Criminal Procedure (CrPC), the police are required to register an FIR when information about a cognizable offence is received. If the police refuse to register your FIR, you can send the information in writing to the Superintendent of Police (SP) or approach the court under Section 200 CrPC.`;
+    case 'bail':
+      return buildPreArrestBailSynthesis(query, chunks, 'en');
+
+    case 'police-fir': {
+      // Never inject hardcoded Section 200 CrPC. Let retrieved Section 22-A /
+      // FIR_REFUSAL_REMEDY or Section 154 records lead directly.
+      return '';
+    }
 
     case 'family':
-      return `In family matters, Pakistani law provides specific protections and procedures. The relevant forum depends on the specific issue — family courts handle divorce, khula, maintenance and custody matters. The procedure and your rights depend on the applicable personal law.`;
+      return buildKhulaCustodySynthesis(query, chunks, 'en')
+        || `In family matters, Pakistani law provides specific protections and procedures. The relevant forum depends on the specific issue — family courts handle divorce, khula, maintenance and custody matters. The procedure and your rights depend on the applicable personal law.`;
 
     case 'property':
       return `In property matters, your rights and the procedure depend on the type of issue (ownership dispute, tenancy, possession, etc.). The relevant laws include the Transfer of Property Act, rent laws, and the civil procedure code. The correct forum is usually the civil court having jurisdiction over the property location.`;
@@ -1248,13 +1642,24 @@ function synthesizeUrduAnswer(query, intent, topics, domain, chunks) {
       return '';
 
     case 'discipline':
-      return 'تادیبی معاملات میں آپ کو مناسب طریقۂ کار (due process) کا حق ہے۔ اس کا مطلب ہے: آپ کو الزامات سے آگاہ کیا جائے، آپ کو جواب دینے کا مناسب موقع ملے، اور فیصلہ یونیورسٹی کے مقررہ طریقے کے مطابق ہو۔ شو کاز نوٹس کا جواب دی گئی مہلت میں دینا ضروری ہے۔ اگر آپ کو لگے کہ کارروائی منصفانہ نہیں تھی تو آپ کے پاس اپیل کی بنیاد ہو سکتی ہے۔';
+      return buildDisciplineSynthesis(query, chunks, 'ur')
+        || 'تادیبی معاملات میں آپ کو اپنی یونیورسٹی کے قواعد کے تحت مناسب طریقۂ کار (due process) کا حق ہے: تحریری نوٹس، واضح الزامات، جواب دینے کا موقع، قابلِ اطلاق صورت میں سماعت اور مدلل فیصلہ۔';
 
-    case 'police-fir':
-      return 'FIR یا پولیس کے معاملے کے لیے: ضابطہ فوجداری (CrPC) کی دفعہ 154 کے تحت قابلِ دست اندازی جرم کی اطلاع ملنے پر پولیس کے لیے FIR درج کرنا لازم ہے۔ اگر پولیس FIR درج کرنے سے انکار کرے تو آپ ایس پی کو تحریری اطلاع بھیج سکتے ہیں یا دفعہ 200 CrPC کے تحت عدالت سے رجوع کر سکتے ہیں۔';
+    case 'bail':
+      return buildPreArrestBailSynthesis(query, chunks, 'ur');
+
+    case 'police-fir': {
+      const has22A = (chunks || []).some(c => /^22A$/i.test(String(c?.key || '')) || /FIR_REFUSAL/i.test(String(c?.key || '')));
+      const isRefusal = /انکار|درج\s*نہیں|منع|refus|not\s+register/i.test(String(query || ''));
+      if (isRefusal && has22A) {
+        return 'مستند ریکارڈ کے مطابق، اگر پولیس قابلِ دست اندازی جرم کی FIR درج کرنے سے انکار کرے تو آپ SHO کو تحریری درخواست دے کر کاپی رکھ سکتے ہیں، SP/DSP کو شکایت بھیج سکتے ہیں، اور ضابطہ فوجداری کی دفعہ 22A کے تحت جسٹس آف پیس (سیشنز جج) کو FIR درج کرنے کی ہدایت کے لیے درخواست دائر کر سکتے ہیں۔';
+      }
+      return '';
+    }
 
     case 'family':
-      return 'خاندانی معاملات میں پاکستانی قانون مخصوص تحفظات اور طریقے فراہم کرتا ہے۔ درست فورم مسئلے کی نوعیت پر منحصر ہے — فیملی کورٹس طلاق، خلع، نفقہ اور حضانت کے معاملات سنتی ہیں۔ طریقۂ کار اور آپ کے حقوق لاگو ذاتی قانون پر منحصر ہیں۔';
+      return buildKhulaCustodySynthesis(query, chunks, 'ur')
+        || 'خاندانی معاملات میں پاکستانی قانون مخصوص تحفظات اور طریقے فراہم کرتا ہے۔ درست فورم مسئلے کی نوعیت پر منحصر ہے — فیملی کورٹس طلاق، خلع، نفقہ اور حضانت کے معاملات سنتی ہیں۔ طریقۂ کار اور آپ کے حقوق لاگو ذاتی قانون پر منحصر ہیں۔';
 
     case 'property':
       return 'جائیداد کے معاملات میں آپ کے حقوق اور طریقۂ کار مسئلے کی نوعیت پر منحصر ہیں (ملکیت، کرایہ داری، قبضہ وغیرہ)۔ متعلقہ قوانین میں ٹرانسفر آف پراپرٹی ایکٹ، کرایہ کے قوانین اور دیوانی طریقۂ کار کا ضابطہ شامل ہیں۔ درست فورم عام طور پر جائیداد کے علاقے کی دیوانی عدالت ہوتی ہے۔';
@@ -1272,6 +1677,14 @@ function synthesizeUrduAnswer(query, intent, topics, domain, chunks) {
 }
 
 function synthesizeRomanAnswer(query, intent, topics, domain, chunks) {
+  // For verified BISP / 8171 procedural records, let the record's own grounded
+  // clause and steps lead directly rather than generic boilerplate ("Aam qadam
+  // yeh hain..." or a bare topic list) that hides the 8171 portal, helpline,
+  // and Tehsil Registration Centre routes.
+  if (domain === 'social-protection'
+    || (chunks || []).some(c => c && c.docId === 'bisp_8171_programme_procedures')) {
+    return '';
+  }
   switch (intent) {
     case 'rights':
       if (domain === 'education') {
@@ -1299,13 +1712,24 @@ function synthesizeRomanAnswer(query, intent, topics, domain, chunks) {
       return '';
 
     case 'discipline':
-      return `Disciplinary mamlay mein aap ko due process ka haq hasil hai. Is ka matlab hai: aap ko allegations se aagah kiya jana chahiye, aap ko jawab dene ka munasib mauqa milna chahiye, aur faisla university ke muqarrar tareeqay ke mutabiq hona chahiye. Show-cause notice ka jawab di gayi deadline mein dena zaroori hai.`;
+      return buildDisciplineSynthesis(query, chunks, 'roman')
+        || `Disciplinary mamlay mein aap ko university ke statutes ke tehat due process ka haq hasil hai: tehreeri notice, wazeh ilzamat, jawab dene ka mauqa, jahan laagu ho personal hearing aur reasoned decision.`;
 
-    case 'police-fir':
-      return `FIR ya police mamlay ke liye: CrPC ki Section 154 ke tehat police par zaroori hai ke wo cognizable offence ki ittila milne par FIR darj kare. Agar police FIR register karne se inkaar kare to aap SP ko likhit bhej sakte hain ya Section 200 CrPC ke tehat adalat se rujoo kar sakte hain.`;
+    case 'bail':
+      return buildPreArrestBailSynthesis(query, chunks, 'roman');
+
+    case 'police-fir': {
+      const has22A = (chunks || []).some(c => /^22A$/i.test(String(c?.key || '')) || /FIR_REFUSAL/i.test(String(c?.key || '')));
+      const isRefusal = /\b(refus\w*|deni\w*|not\s+register\w*|inkaa?r|inakar|mana|darj\s+(?:nahi|nhi|na)|register\s+(?:nahi|nhi|na))\b/i.test(String(query || ''));
+      if (isRefusal && has22A) {
+        return `Verified records ke mutabiq, agar police cognizable offence ki FIR darj karne se inkaar kare to aap SHO ko tehreeri darkhwast de kar receipt/copy rakhein, SP ya DSP ko shikayat bhejein, aur CrPC ki Section 22-A (ex-officio Justice of the Peace / Sessions Judge) ke samne FIR darj karwane ki hidayat ke liye darkhwast dair kar sakte hain.`;
+      }
+      return '';
+    }
 
     case 'family':
-      return `Family mamlay mein Pakistani qanoon khaas hifazat aur tareeqay faraham karta hai. Sahi forum maslay ki qisam par depend karta hai — family courts talaq, khula, maintenance aur custody ke muamlat sunte hain.`;
+      return buildKhulaCustodySynthesis(query, chunks, 'roman')
+        || `Family mamlay mein Pakistani qanoon khaas hifazat aur tareeqay faraham karta hai. Sahi forum maslay ki qisam par depend karta hai — family courts talaq, khula, maintenance aur custody ke muamlat sunte hain.`;
 
     case 'property':
       return `Property mamlay mein aap ke rights aur tareeqa maslay ki qisam par depend karta hai (maliki, kirayadari, qabza, waghera). Sahi forum aam tor par property ke ilaqay ki civil court hoti hai.`;
@@ -1516,7 +1940,7 @@ const GUIDANCE = {
   },
   tenancy: {
     en: {
-      lead: 'A landlord cannot simply keep your security deposit without a legal reason. What you can do depends on your written tenancy agreement and on the rent law of your province, so keep the agreement and any receipt for the deposit.',
+      lead: 'A landlord cannot simply keep your security deposit without a legal reason. What you can do depends on your written tenancy agreement and on the rent law of your province, so keep the agreement and any receipt for the deposit. The steps below are general practical starting points — confirm exact filing rules and timelines under your provincial rent statute with the Rent Controller or a lawyer.',
       steps: [
         'Read the tenancy agreement for the deposit, notice and handover clauses.',
         'Write a written demand to the landlord asking for the deposit back, and keep proof that it was delivered.',
@@ -1527,7 +1951,7 @@ const GUIDANCE = {
       followUp: 'Tell me your province and whether you have a written agreement, and I can narrow down the correct forum.'
     },
     roman: {
-      lead: 'Makaan malik kisi qanooni wajah ke baghair aap ka security deposit nahi rakh sakta. Aap kya kar sakte hain yeh aap ke likhit kiraya agreement aur aap ke province ke rent qanoon par munhasir hai, is liye agreement aur deposit ki receipt sambhal kar rakhein.',
+      lead: 'Makaan malik kisi qanooni wajah ke baghair aap ka security deposit nahi rakh sakta. Aap kya kar sakte hain yeh aap ke likhit kiraya agreement aur aap ke province ke rent qanoon par munhasir hai, is liye agreement aur deposit ki receipt sambhal kar rakhein. Neechay diye gaye qadam aam amli ibtidai rehnumai hain — apne province ke rent qanoon ke mutabiq filing ke durust qawaneen aur muddat Rent Controller ya wakeel se tasdeeq karein.',
       steps: [
         'Kiraya agreement mein deposit, notice aur handover ki shartein parhein.',
         'Makaan malik ko likhit demand bhejein ke deposit wapas kiya jaye, aur us ke pahunchne ka saboot rakhein.',
@@ -1538,7 +1962,7 @@ const GUIDANCE = {
       followUp: 'Apna province aur yeh batayein ke likhit agreement hai ya nahi, to main sahi forum tak baat mehdood kar sakta hoon.'
     },
     ur: {
-      lead: 'مکان مالک کسی قانونی وجہ کے بغیر آپ کا سیکیورٹی ڈپازٹ نہیں رکھ سکتا۔ آپ کیا کر سکتے ہیں یہ آپ کے تحریری کرایہ نامے اور آپ کے صوبے کے کرایہ داری قانون پر منحصر ہے، اس لیے کرایہ نامہ اور ڈپازٹ کی رسید سنبھال کر رکھیں۔',
+      lead: 'مکان مالک کسی قانونی وجہ کے بغیر آپ کا سیکیورٹی ڈپازٹ نہیں رکھ سکتا۔ آپ کیا کر سکتے ہیں یہ آپ کے تحریری کرایہ نامے اور آپ کے صوبے کے کرایہ داری قانون پر منحصر ہے، اس لیے کرایہ نامہ اور ڈپازٹ کی رسید سنبھال کر رکھیں۔ نیچے دیے گئے اقدامات عمومی عملی ابتدائی رہنمائی ہیں — اپنے صوبے کے کرایہ داری قانون کے تحت درست طریقۂ کار اور مدت کی تصدیق رنٹ کنٹرولر یا وکیل سے کریں۔',
       steps: [
         'کرایہ نامے میں ڈپازٹ، نوٹس اور حوالگی کی شرائط پڑھیں۔',
         'مکان مالک کو تحریری مطالبہ بھیجیں کہ ڈپازٹ واپس کیا جائے، اور اس کے پہنچنے کا ثبوت رکھیں۔',
@@ -1657,42 +2081,71 @@ const GUIDANCE = {
       followUp: 'اپنا صوبہ، یہ کہ تحریری معاہدہ ہے یا نہیں، اور کتنے مہینے باقی ہیں — بتا دیں تو میں صحیح فورم تک بات محدود کر سکتا ہوں۔'
     }
   },
-  'tenancy-eviction': {
+  'tenancy-forced-eviction': {
     en: {
-      lead: 'A landlord who wants a tenant to leave must go through the written tenancy agreement and the rent law of the province. Force is not an option: changing the locks, cutting utilities or throwing belongings out can itself be an offence and can spoil the eviction case. The right route is a written notice to quit followed, if the tenant still stays, by an application to the Rent Controller or Rent Tribunal.',
+      lead: 'No — a landlord cannot lawfully force a tenant out of a rented house on their own, lock the tenant out, or disconnect essential utilities without following the applicable provincial rent law and obtaining an eviction order from the Rent Tribunal or Rent Controller. Eviction grounds and notice requirements vary across Pakistan depending on the governing provincial rent statute, your written tenancy agreement, and the specific tenancy facts — there is no single nationwide notice period.',
       steps: [
-        'Read the agreement for the term, the notice clause and how the tenancy can be ended, and note the exact dates.',
-        'Write a notice to quit that names the date by which possession is required, and send it the way the agreement or the provincial rent law allows.',
-        'Keep proof that the notice reached the tenant — registered post receipt, courier slip, or a witnessed delivery.',
-        'Gather the agreement, rent receipts and bank records, and every message about the tenancy.',
-        'If the tenant still does not vacate, apply to the Rent Controller or Rent Tribunal for your area; your provincial rent law sets the grounds and the procedure.',
-        'Do not change the locks, cut water or electricity, or remove the tenant\'s belongings yourself — ask a lawyer or legal-aid service before taking any step of that kind.'
+        'Keep your written tenancy agreement, rent receipts, bank transfer records, utility bills, and any messages or threats in a safe place.',
+        'Do not vacate solely on an informal or oral threat; ask for any claim or notice in writing.',
+        'Check the governing provincial rent statute (for example, in Punjab the Punjab Rented Premises Act, 2009 before the Rent Tribunal) to confirm the lawful eviction grounds and procedure for your area.',
+        'If the landlord attempts forceful eviction, locks you out, or cuts water, gas, or electricity, document the incident and seek prompt assistance from a lawyer, legal-aid service, or the relevant Rent Tribunal / Rent Controller (and police if there is an immediate threat of unlawful force).'
       ],
-      followUp: 'Tell me your province, whether there is a written agreement, and whether the term has ended or the rent is unpaid, and I can narrow down the grounds and the forum.'
+      followUp: 'Tell me your province and whether you have a written tenancy agreement, and I can narrow down the applicable rent law and forum.'
     },
     roman: {
-      lead: 'Makaan malik jo chahta hai ke kirayedar ghar chhod de, usay likhit kiraya agreement aur province ke rent qanoon ke raaste se chalna hoga. Zor zabaardasti koi hal nahi: tala badalna, bijli/paani kaatna ya saaman bahar phenkna khud jurm ho sakta hai aur eviction ka muqadma kharab kar deta hai. Sahi raasta likhit notice to quit hai, aur agar kirayedar phir bhi na jaye to Rent Controller ya Rent Tribunal mein darkhwast.',
+      lead: 'Nahi — makaan malik apni marzi se kirayedar ko zabardasti ghar se nahi nikal sakta, tala nahi laga sakta, aur na hi mutaliqa provincial rent qanoon aur Rent Tribunal ya Rent Controller ke hukum ke baghair bijli, paani ya gas kaat sakta hai. Eviction ke qanooni grounds aur notice ki shartein Pakistan mein har province ke apne rent qanoon, aap ke likhit agreement aur kiraya dari ke haqaiq par munhasir hoti hain — koi ek nationwide notice period sab par laagu nahi hota.',
       steps: [
-        'Agreement mein term, notice ki shart aur kiraya dari khatam karne ka tareeqa parhein aur tareekhein note karein.',
-        'Notice to quit likhein jis mein woh tareekh ho jis tak qabza wapas chahiye, aur agreement ya province ke rent qanoon ke mutabiq bhejein.',
-        'Notice kirayedar tak pahunchne ka saboot rakhein — registered post receipt, courier slip ya gawah ke samne delivery.',
-        'Agreement, kiraya receipts, bank record aur kiraya dari ke baare mein tamam messages ikattha karein.',
-        'Agar kirayedar phir bhi na jaye to apne ilaqe ke Rent Controller ya Rent Tribunal mein darkhwast dein; aap ke province ka rent qanoon grounds aur tareeqa-e-kar muqarrar karta hai.',
-        'Khud tala na badlein, paani ya bijli na kaatein aur kirayedar ka saaman bahar na nikalein — aisa koi qadam uthane se pehle wakeel ya legal-aid se poochein.'
+        'Apna likhit kiraya agreement, kiraya receipts, bank transfer records, utility bills aur kisi bhi dhamki ya message ka saboot mehfooz rakhein.',
+        'Sirf zubani dhamki par ghar khali na karein; har daawa ya notice tehreeri shakal mein maangein.',
+        'Apne province ka rent qanoon check karein (masalan Punjab mein Punjab Rented Premises Act, 2009 ke tehat Rent Tribunal) taake laagu grounds aur tareeqa-e-kar tasdeeq ho sake.',
+        'Agar makaan malik zabardasti nikalne ki koshish kare, tala lagaye ya bijli/paani/gas kaat de to waqia record karein aur fori tor par wakeel, legal-aid ya mutaliqa Rent Tribunal / Rent Controller se rujoo karein (aur fori zabardasti ke khatray par police ko ittila dein).'
       ],
-      followUp: 'Apna province, yeh ke likhit agreement hai ya nahi, aur term khatam hui hai ya kiraya baqi hai — bata dein to main grounds aur forum tak baat mehdood kar sakta hoon.'
+      followUp: 'Apna province aur yeh batayein ke likhit agreement hai ya nahi, to main laagu rent qanoon aur forum tak baat mehdood kar sakta hoon.'
     },
     ur: {
-      lead: 'مکان مالک جو چاہتا ہے کہ کرایہ دار مکان چھوڑ دے، اسے تحریری کرایہ نامے اور صوبے کے کرایہ داری قانون کے راستے سے چلنا ہوگا۔ زور زبردستی کوئی حل نہیں: تالا بدلنا، بجلی یا پانی کاٹنا یا سامان باہر پھینکنا بذات خود جرم ہو سکتا ہے اور بے دخلی کا مقدمہ خراب کر دیتا ہے۔ صحیح راستہ تحریری نوٹس ٹو کِوِٹ ہے، اور اگر کرایہ دار پھر بھی نہ جائے تو رنٹ کنٹرولر یا رنٹ ٹریبونل میں درخواست۔',
+      lead: 'نہیں — مکان مالک اپنی مرضی سے کرایہ دار کو زبردستی مکان سے نہیں نکال سکتا، تالا نہیں لگا سکتا، اور نہ ہی متعلقہ صوبائی کرایہ داری قانون اور رنٹ ٹریبونل یا رنٹ کنٹرولر کے حکم کے بغیر بجلی، پانی یا گیس منقطع کر سکتا ہے۔ بے دخلی کی قانونی بنیادیں اور نوٹس کی شرائط پاکستان میں ہر صوبے کے اپنے کرایہ داری قانون، تحریری معاہدے اور معاملے کے حقائق پر منحصر ہوتی ہیں — پورے ملک میں کوئی ایک یکساں نوٹس مدت لاگو نہیں ہوتی۔',
+      steps: [
+        'اپنا تحریری کرایہ نامہ، کرایے کی رسیدیں، بینک ٹرانسفر ریکارڈ، یوٹیلیٹی بلز اور کسی بھی دھمکی یا پیغام کا ثبوت محفوظ رکھیں۔',
+        'محض زبانی دھمکی پر گھر خالی نہ کریں؛ کسی بھی دعوے یا نوٹس کو تحریری شکل میں طلب کریں۔',
+        'اپنے صوبے کے کرایہ داری قانون (مثلاً پنجاب میں پنجاب رینٹڈ پریمسز ایکٹ 2009 کے تحت رنٹ ٹریبونل) کے مطابق قانونی بنیادیں اور طریقۂ کار تصدیق کریں۔',
+        'اگر مکان مالک زبردستی بے دخلی، تالا لگانے یا بجلی/پانی/گیس کاٹنے کی کوشش کرے تو واقعہ محفوظ کریں اور فوری طور پر وکیل، قانونی امداد یا متعلقہ رنٹ ٹریبونل / رنٹ کنٹرولر سے رجوع کریں (اور فوری زبردستی کے خطرے پر پولیس کو اطلاع دیں)۔'
+      ],
+      followUp: 'اپنا صوبہ اور یہ بتائیں کہ تحریری معاہدہ ہے یا نہیں، تو میں متعلقہ کرایہ داری قانون اور فورم تک بات محدود کر سکتا ہوں۔'
+    }
+  },
+  'tenancy-eviction': {
+    en: {
+      lead: 'A landlord who wants a tenant to vacate must follow the written tenancy agreement and the governing rent law of the province. Self-help measures — such as changing locks, disconnecting utilities, or removing a tenant\'s belongings without an order of the Rent Controller or Rent Tribunal — can create legal liability and harm your eviction proceedings. The steps below are general practical starting points, not a complete statutory procedure — applicable eviction grounds, notice requirements, deadlines, and the forum (Rent Controller or Rent Tribunal) depend on your province and governing rent law.',
+      steps: [
+        'Read the tenancy agreement for the term, notice clause, and termination terms, and note the exact dates.',
+        'Send a written notice to vacate consistent with your agreement and applicable provincial rent law, and keep proof of delivery (registered post receipt, courier slip, or witnessed delivery).',
+        'Gather the written agreement, rent receipts, bank records, and all written communications about the tenancy.',
+        'If the tenant still does not vacate, consult a lawyer or apply before the relevant provincial Rent Controller or Rent Tribunal under your province\'s rent statute.',
+        'Avoid changing locks, disconnecting water or electricity, or removing the tenant\'s belongings yourself without a Rent Controller or Rent Tribunal order.'
+      ],
+      followUp: 'Tell me your province, whether there is a written agreement, and whether the term has ended or the rent is unpaid, and I can narrow down the applicable rent law and forum.'
+    },
+    roman: {
+      lead: 'Makaan malik jo chahta hai ke kirayedar ghar khali kare, usay likhit kiraya agreement aur province ke rent qanoon ke mutabiq chalna hoga. Rent Controller ya Rent Tribunal ke hukum ke baghair khud tala badalna, bijli/paani kaatna ya kirayedar ka saaman bahar nikalna aap ke liye qanooni zimmedari paida kar sakta hai aur eviction ke muqadmay ko nuqsan pohancha sakta hai. Neechay diye gaye qadam aam amli ibtidai rehnumai hain, mukammal qanooni tareeqa-e-kar nahi — eviction ke grounds, notice ki shartein, muddat (deadlines) aur sahi forum (Rent Controller ya Rent Tribunal) aap ke province aur laagu rent qanoon par munhasir hain.',
+      steps: [
+        'Agreement mein term, notice ki shart aur kiraya dari khatam karne ka tareeqa parhein aur tareekhein note karein.',
+        'Agreement aur mutaliqa provincial rent qanoon ke mutabiq tehreeri notice bhejein aur pahunchne ka saboot (registered post receipt, courier slip ya gawah) rakhein.',
+        'Agreement, kiraya receipts, bank record aur kiraya dari ke baare mein tamam likhit rabtay ikattha karein.',
+        'Agar kirayedar phir bhi ghar khali na kare to wakeel se mashwara karein ya apne province ke rent qanoon ke tehat Rent Controller ya Rent Tribunal mein darkhwast dair karein.',
+        'Rent Controller ya Rent Tribunal ke hukum ke baghair khud tala na badlein, paani ya bijli na kaatein aur kirayedar ka saaman bahar na nikalein.'
+      ],
+      followUp: 'Apna province, yeh ke likhit agreement hai ya nahi, aur term khatam hui hai ya kiraya baqi hai — bata dein to main laagu rent qanoon aur forum tak baat mehdood kar sakta hoon.'
+    },
+    ur: {
+      lead: 'مکان مالک جو چاہتا ہے کہ کرایہ دار مکان خالی کرے، اسے تحریری کرایہ نامے اور صوبے کے متعلقہ کرایہ داری قانون کے مطابق چلنا ہوگا۔ رنٹ کنٹرولر یا رنٹ ٹریبونل کے حکم کے بغیر خود تالا بدلنا، بجلی یا پانی کاٹنا یا کرایہ دار کا سامان باہر نکالنا آپ کے لیے قانونی ذمہ داری پیدا کر سکتا ہے اور بے دخلی کے مقدمے کو نقصان پہنچا سکتا ہے۔ نیچے دیے گئے نکات عمومی عملی ابتدائی رہنمائی ہیں، مکمل قانونی طریقۂ کار نہیں — بے دخلی کی بنیادیں، نوٹس کی شرائط، مدتیں اور درست فورم (رنٹ کنٹرولر یا رنٹ ٹریبونل) آپ کے صوبے اور لاگو کرایہ داری قانون پر منحصر ہیں۔',
       steps: [
         'معاہدے میں مدت، نوٹس کی شرط اور کرایہ داری ختم کرنے کا طریقہ پڑھیں اور تاریخیں نوٹ کریں۔',
-        'نوٹس ٹو کِوِٹ لکھیں جس میں وہ تاریخ ہو جس تک قبضہ واپس چاہیے، اور معاہدے یا صوبے کے کرایہ داری قانون کے مطابق بھیجیں۔',
-        'نوٹس کرایہ دار تک پہنچنے کا ثبوت رکھیں — رجسٹرڈ ڈاک کی رسید، کوریئر سلپ یا گواہ کے سامنے حوالگی۔',
-        'معاہدہ، کرایہ کی رسیدیں، بینک ریکارڈ اور کرایہ داری سے متعلق تمام پیغامات جمع کریں۔',
-        'اگر کرایہ دار پھر بھی نہ جائے تو اپنے علاقے کے رنٹ کنٹرولر یا رنٹ ٹریبونل میں درخواست دیں؛ آپ کے صوبے کا کرایہ داری قانون بنیادیں اور طریقہ کار مقرر کرتا ہے۔',
-        'خود تالا نہ بدلیں، پانی یا بجلی نہ کاٹیں اور کرایہ دار کا سامان باہر نہ نکالیں — ایسا کوئی قدم اٹھانے سے پہلے وکیل یا قانونی امداد سے پوچھیں۔'
+        'معاہدے اور متعلقہ صوبائی کرایہ داری قانون کے مطابق تحریری نوٹس بھیجیں اور پہنچنے کا ثبوت (رجسٹرڈ ڈاک کی رسید، کوریئر سلپ یا گواہ) محفوظ رکھیں۔',
+        'معاہدہ، کرایے کی رسیدیں، بینک ریکارڈ اور تمام تحریری رابطے جمع کریں۔',
+        'اگر کرایہ دار پھر بھی مکان خالی نہ کرے تو وکیل سے مشورہ کریں یا اپنے صوبے کے کرایہ داری قانون کے تحت رنٹ کنٹرولر یا رنٹ ٹریبونل میں درخواست دائر کریں۔',
+        'رنٹ کنٹرولر یا رنٹ ٹریبونل کے حکم کے بغیر خود تالا نہ بدلیں، پانی یا بجلی نہ کاٹیں اور کرایہ دار کا سامان باہر نہ نکالیں۔'
       ],
-      followUp: 'اپنا صوبہ، یہ کہ تحریری معاہدہ ہے یا نہیں، اور مدت ختم ہوئی ہے یا کرایہ باقی ہے — بتا دیں تو میں بنیادوں اور فورم تک بات محدود کر سکتا ہوں۔'
+      followUp: 'اپنا صوبہ، یہ کہ تحریری معاہدہ ہے یا نہیں، اور مدت ختم ہوئی ہے یا کرایہ باقی ہے — بتا دیں تو میں متعلقہ کرایہ داری قانون اور فورم تک بات محدود کر سکتا ہوں۔'
     }
   },
   'tenancy-broad': {
@@ -1772,37 +2225,89 @@ const GUIDANCE = {
 const WOMEN_BROAD_RE = /(khawateen|khawateen\s+ke\s+huqooq|women'?s\s+rights|rights\s+of\s+women|خواتین|عورت|عورتوں)/i;
 const WOMEN_SPECIFIC_RE = /\b(inheritance|wirasat|marriage|nikah|divorce|talaq|khula|maintenance|nafaqa|domestic|violence|custody|harass\w*|workplace|job|property|jaidad|dowry|jahez|acid)\b|وراثت|شادی|طلاق|خلع|نفقہ|گھریلو|تشدد|حراست|ہراسانی|جائیداد|جہیز/i;
 
-function guidanceKey(query, situation = null) {
+function guidanceKey(query, situation = null, domain = null) {
   const q = String(query || '');
+  // Bail (especially pre-arrest bail under CrPC 498/498A) must NEVER be hijacked
+  // by police-fir guidance — let the retrieved statutory bail records lead.
+  if (/\b(bail|pre[- ]?arrest|anticipatory|zamanat|498)\b/i.test(q) || /ضمانت/.test(q)) return null;
+  // Traffic challan / motor vehicle queries (including "traffic challan online")
+  // must NEVER fall into cyber-harassment guidance.
+  if (domain === 'traffic'
+    || /\b(traffic\s+(?:challan|ticket|fine|police|violation|offence|offense|law|laws)|e[- ]?challan|motor\s+vehicle|driving\s+licen[cs]e|motorway\s+police|nhmp)\b/i.test(q)) {
+    return null;
+  }
   // A resolved everyday dispute decides the DIRECTION. "Mera kirayedar kiraya
   // nahi de raha" and "deposit wapas nahi mil raha" share every noun, and the
   // keyword ladder used to answer both with the tenant-side deposit text.
-  if (situation === 'rent_arrears') return 'tenancy-rent-arrears';
+  if (situation === 'forced_eviction') {
+    const personalForcedEviction = /\b(my|me|mujhe|mera|meri|mere|hum|humein)\b|میرا|میری|مجھے|میرے/i.test(q);
+    return personalForcedEviction ? 'tenancy-forced-eviction' : null;
+  }
+  if (situation === 'rent_arrears') {
+    // Never apply landlord-side rent-arrears guidance when the user is asking
+    // as a tenant whose landlord sent a notice to vacate.
+    const tenantAskingAboutLandlordNotice = /\b(my\s+landlord|makan\s*malik\s+ne|malik\s+ne)\b/i.test(q)
+      && /\b(notice|vacate|evict\w*|khali\s+karne)\b/i.test(q);
+    return tenantAskingAboutLandlordNotice ? null : 'tenancy-rent-arrears';
+  }
   if (situation === 'tenant_not_vacating') return 'tenancy-eviction';
   if (situation === 'deposit_return') return 'tenancy';
   if (situation === 'salary_unpaid') return 'salary-unpaid';
-  if (situation === 'fee_refund') return 'student-refund';
+  // Yield student-refund boilerplate when the user explicitly asks what a
+  // specific HEC rule, policy, or circular says so retrieved policy text leads.
+  const asksSpecificHecRule = /\b(hec\s+(?:ka\s+)?(?:kya\s+)?(?:rule|policy|circular)|what\s+does\s+the\s+hec|refund\s+amount)\b/i.test(q);
+  if (situation === 'fee_refund') return asksSpecificHecRule ? null : 'student-refund';
   // A disputed bank/ATM debit is answered from the banking records, not from the
   // cyber lead: "ijazat ke baghair" describes the unauthorised deduction, and no
   // online medium is named. Cyber guidance still applies when one is.
   if (/\b(bank|banking|atm|debit|transaction)\b/i.test(q)
     && /\b(deduct\w*|debit\w*|kaat|kat|withdr\w*|unauthori[sz]ed|transaction|balance|refund|reversal)\b/i.test(q)
-    && !/(cyber|online|internet|blackmail|dhamki|tasveer|tasvir|photo|picture|image|profile|hack|facebook|whatsapp|instagram|سائبر|آن لائن|بلیک میل|تصویر|تصاویر)/i.test(q)) return null;
+    && !/(cyber|blackmail|dhamki|tasveer|tasvir|photo|picture|image|profile|hack|facebook|whatsapp|instagram|سائبر|بلیک میل|تصویر|تصاویر)/i.test(q)) return null;
   if (WOMEN_BROAD_RE.test(q) && !WOMEN_SPECIFIC_RE.test(q)) return 'women-rights';
   // Broad "…Rights" topics are overviews, never one aspect of the topic.
   if (/\b(tenant|tenants|renter|renters|landlord|landlords)\s+rights\b|kiray(?:a|e|edar)\s+(?:ke\s+)?huqooq|کرایہ\s*دار\s*کے\s*حقوق|مکان\s*مالک\s*کے\s*حقوق/i.test(q)) return 'tenancy-broad';
   if (/\b(employee|employees|worker|workers|labour|labor|employment)\s+rights\b|mulaz(?:im|min)\s+ke\s+huqooq|ملازمین\s*کے\s*حقوق|مزدوروں\s*کے\s*حقوق/i.test(q)) return 'employee-rights';
   if (/\b(student|students)\s+rights\b|talaba\s+ke\s+huqooq|طلبہ\s*کے\s*حقوق/i.test(q)) return 'student-rights';
-  if (/(cyber|online|internet|facebook|whatsapp|instagram|snapchat|tiktok|blackmail|fake account|tasveer|tasvir|tasviren|private (?:photo|picture|image|video)|intimate (?:photo|picture|image|video)|(?:be-?ijaazat|ijazat ke baghair)[^.]{0,40}\b(?:photo|picture|image|video|post|profile|account|message|record\w*|data|conversation|call\w*)\b|morphed|deepfake|jaali profile|impersonat|سائبر|آن لائن|انٹرنیٹ|بلیک میل|جعلی اکاؤنٹ|جعلی پروفائل|تصویر|تصاویر|نجی تصاویر)/i.test(q)) return 'cyber-harassment';
-  if (/(khula|خلع)/i.test(q)) return 'khula';
-  if (/(\bfir\b|first information report|police complaint|police refuse|ایف\s*آئی\s*آر|تھانہ|تھانے)/i.test(q)) return 'police-fir';
+  // Cyber-harassment requires an actual cyber offence / harassment / impersonation
+  // / privacy cue — bare "online" or "internet" alone must not hijack traffic or
+  // other civic/legal questions.
+  const hasCyberOffence = /(cyber\w*|peca|blackmail|extort|fake\s+(?:account|profile|id)|jaali\s+(?:profile|account)|impersonat|morphed|deepfake|private\s+(?:photo|picture|image|video)|intimate\s+(?:photo|picture|image|video)|(?:be-?ijaazat|ijazat\s+ke\s+baghair)[^.]{0,40}\b(?:photo|picture|image|video|post|profile|account|message|record\w*|data|conversation|call\w*)\b|tasveer|tasvir|tasviren|سائبر|بلیک\s*میل|جعلی\s*اکاؤنٹ|جعلی\s*پروفائل|تصویر|تصاویر|نجی\s*تصاویر)/i.test(q)
+    || (/(online|internet|facebook|whatsapp|instagram|snapchat|tiktok|آن\s*لائن|انٹرنیٹ)/i.test(q)
+      && /(harass|blackmail|extort|threat|dhamki|hack|stalk|bully|fake|impersonat|photo|picture|video|abuse|defam|scam|fraud|pareshan|ہراس|دھمکی|ہیک)/i.test(q));
+  if (hasCyberOffence) return 'cyber-harassment';
+  // Multi-part Khula + child custody / maintenance questions must let BOTH
+  // retrieved records (KHULA_PROCEDURE + CHILD_CUSTODY) answer rather than
+  // suppressing custody behind the single-topic Khula template.
+  if (/(khula|خلع)/i.test(q)) {
+    const alsoCustodyOrOther = /\b(custody|hizanat|child|children|minor|bacha|bachon|maintenance|nafaqa|kharcha|dowry|jahez)\b|حضانت|بچوں|نفقہ|جہیز/i.test(q);
+    return alsoCustodyOrOther ? null : 'khula';
+  }
+  // Ordinary FIR registration uses police-fir guidance; police REFUSAL to
+  // register an FIR must let retrieved Section 22-A / FIR_REFUSAL_REMEDY records
+  // drive the answer directly.
+  if (/(\bfir\b|first information report|police complaint|ایف\s*آئی\s*آر|تھانہ|تھانے)/i.test(q)) {
+    const isFirRefusal = /\b(refus\w*|deni\w*|not\s+register\w*|inkaa?r|inakar|mana|darj\s+(?:nahi|nhi|na)|register\s+(?:nahi|nhi|na))\b/i.test(q)
+      || /انکار|درج\s*نہیں|منع/.test(q);
+    return isFirRefusal ? null : 'police-fir';
+  }
   if (/(harass|ہراساں|ہراسانی|pareshan)/i.test(q)) return 'harassment';
   // Salary before tenancy: "company ne salary nahi di" names its own payer.
   if (/(salary|tankhwah|tankhwa|wages|مزدوری|تنخواہ|salar|ucret)/i.test(q)
-    && /(nahi|na\s+de|unpaid|not\s+pay|withh|rok|stop|atak|ruki|روک|نہیں|معطل)/i.test(q)) return 'salary-unpaid';
-  if (/(fee|fees|فیس)/i.test(q) && /(refund|wapas|return|واپس|ریفنڈ)/i.test(q)) return 'student-refund';
-  if (/(security deposit|tenant|landlord|kiraya|kirayadar|rent(?:ed)?\s+(?:house|flat)|deposit|کرایہ|کرایہ دار|مالک مکان|ڈپازٹ)/i.test(q)) return 'tenancy';
-  if (/(student|university|college|hostel|scholarship|طالب علم|طلبہ|یونیورسٹی|کالج|وظیفہ)/i.test(q)) return 'student';
+    && /(nahi|nhi|na\s+de|unpaid|not\s+pay|withh|rok|stop|atak|ruki|روک|نہیں|معطل)/i.test(q)) return 'salary-unpaid';
+  if (/(fee|fees|فیس)/i.test(q) && /(refund|wapas|return|واپس|ریفنڈ)/i.test(q)) {
+    return asksSpecificHecRule ? null : 'student-refund';
+  }
+  // Restrict deposit template strictly to security-deposit / advance queries —
+  // never let generic landlord/tenant/rented-house words hijack eviction or notice asks.
+  if (/(security\s+deposit|advance\s+(?:rent|money)|deposit\s+(?:return|wapas|wapis|refund|rakh|keep)|zamanat|سیکورٹی|سیکیورٹی|ڈپازٹ)/i.test(q)) return 'tenancy';
+  // Restrict generic student overview template so specific university disputes
+  // (withheld result, show-cause notice, exams, suspension, hostel, scholarship,
+  // unfair marking, grading discrimination, deliberate failing) are answered
+  // directly from retrieved university/HEC policy records.
+  if (/(student|university|college|طالب علم|طلبہ|یونیورسٹی|کالج)/i.test(q)
+    && !/\b(show.?cause|result|withh(?:o|e)ld|rok\w*|exam\w*|recheck\w*|re.?eval\w*|suspend|suspension|expul|expel|rusticat|ragging|hostel|admission|probation|scholarship|plagiarism|degree|transcript|fee|fees|refund|mark(?:s|ing)|grad(?:e|es|ing)|paper|fail(?:ing|ed|s)?|unfair\w*|discriminat\w*|grudge|dushmani|guss[ae]|grievance|teacher\w*|professor\w*|misconduct)\b/i.test(q)) {
+    return 'student';
+  }
   return null;
 }
 
@@ -1887,7 +2392,9 @@ const WRITTEN_AGREEMENT_RE = /written\s+(?:tenancy\s+|rent\s+)?agreement|written
 function trimAnsweredFollowUp(followUp, query) {
   if (!followUp) return '';
   const q = String(query || '');
-  if (!PROVINCE_NAMED_RE.test(q)) return followUp;
+  const scope = detectQueryScope(q);
+  const hasPlace = PROVINCE_NAMED_RE.test(q) || Boolean(scope && (scope.province || scope.city));
+  if (!hasPlace) return followUp;
   if (WRITTEN_AGREEMENT_RE.test(q)) return '';
   return String(followUp)
     .replace(/^Tell me your province and whether\s*/i, 'Tell me whether ')
@@ -1899,6 +2406,32 @@ function trimAnsweredFollowUp(followUp, query) {
 }
 
 function naturalGuidance(key, lang, ctx = {}) {
+  if (key === 'tenancy-eviction') {
+    const block = GUIDANCE['tenancy-eviction'];
+    const base = block && (block[lang] || block.en);
+    const q = String(ctx.userQuery || '');
+    const alsoUnpaidRent = /\b(rent|kiraya|kiraye|arrears|unpaid)\b/i.test(q)
+      && /\b(nahi|nhi|na\s+de|not\s+pay|not\s+paid|unpaid|arrears|baqi|baki|months?|mahin[ae]|refus)/i.test(q);
+    if (!base || !alsoUnpaidRent) return base || null;
+    const combinedLead = lang === 'ur'
+      ? 'اس صورتِ حال میں دو الگ قانونی معاملات شامل ہیں:\n\n1. باقی کرایے کی وصولی اور دستاویزات: پہلے باقی مہینوں اور کل رقم کا حساب لکھ کر کرایہ دار کو تاریخ والا تحریری مطالبہ (written demand) بھیجیں، اور کرایہ نامہ، رسیدیں، بینک ریکارڈ اور حوالگی کا ثبوت محفوظ رکھیں۔\n2. قانونی بے دخلی اور قبضے کی واپسی: مکان مالک کرایہ دار کو خود زبردستی نہیں نکال سکتا؛ رنٹ کنٹرولر یا رنٹ ٹریبونل کے حکم کے بغیر تالا بدلنا، بجلی/پانی کاٹنا یا سامان باہر نکالنا آپ کے لیے قانونی ذمہ داری پیدا کر سکتا ہے اور بے دخلی کے مقدمے کو نقصان پہنچا سکتا ہے۔ قانونی راستہ معاہدے اور صوبائی قانون کے مطابق تحریری نوٹس اور ضرورت پر متعلقہ رنٹ کنٹرولر یا رنٹ ٹریبونل میں درخواست دائر کرنا ہے۔\n\nنیچے دیے گئے نکات عمومی عملی ابتدائی رہنمائی ہیں، مکمل قانونی طریقۂ کار نہیں — بے دخلی کی بنیادیں، نوٹس کی شرائط، مدتیں اور درست فورم (رنٹ کنٹرولر یا رنٹ ٹریبونل) آپ کے صوبے اور لاگو کرایہ داری قانون پر منحصر ہیں۔'
+      : lang === 'roman'
+        ? 'Is surat-e-haal mein do alag qanooni mamlay shamil hain:\n\n1. Baqi kiraye ki wasooli aur record: Pehle baqi mahinon aur kul raqam ka hisaab likh kar kirayedar ko tareekh wala tehreeri mutalba (written demand) bhejein, aur kiraya agreement, receipts, bank records aur delivery ka saboot sambhal kar rakhein.\n2. Qanooni eviction aur qabzay ki wapsi: Makaan malik kirayedar ko khud zabardasti nahi nikal sakta; Rent Controller ya Rent Tribunal ke hukum ke baghair tala badalna, bijli/paani kaatna ya saaman bahar nikalna aap ke liye qanooni zimmedari paida kar sakta hai aur eviction ke muqadmay ko nuqsan pohancha sakta hai. Qanooni raasta agreement aur provincial rent qanoon ke mutabiq tehreeri notice aur zaroorat par mutaliqa Rent Controller ya Rent Tribunal mein darkhwast dair karna hai.\n\nNeechay diye gaye qadam aam amli ibtidai rehnumai hain, mukammal qanooni tareeqa-e-kar nahi — eviction ke grounds, notice ki shartein, muddat (deadlines) aur sahi forum (Rent Controller ya Rent Tribunal) aap ke province aur laagu rent qanoon par munhasir hain.'
+        : 'This situation involves two distinct legal issues:\n\n1. Recovery and documentation of unpaid rent: Record each unpaid month and the total arrears in a dated written demand to the tenant, and preserve the tenancy agreement, rent receipts, bank records, and proof of delivery.\n2. Lawful eviction and recovery of possession: A landlord cannot forcibly remove a tenant on their own; changing locks, disconnecting utilities, or removing belongings without an order of the Rent Controller or Rent Tribunal can create legal liability and harm your eviction case. The lawful route is a written notice consistent with your agreement and provincial rent law, followed if necessary by an eviction application before the relevant Rent Controller or Rent Tribunal.\n\nThe steps below are general practical starting points, not a complete statutory procedure — applicable eviction grounds, notice requirements, deadlines, and the forum (Rent Controller or Rent Tribunal) depend on your province and governing rent law.';
+    const arrearsStep = lang === 'ur'
+      ? 'باقی کرایے کے ہر مہینے اور کل رقم کا حساب لکھ کر کرایہ دار کو تحریری مطالبہ بھیجیں اور رسید/کورئیر کا ثبوت محفوظ رکھیں۔'
+      : lang === 'roman'
+        ? 'Baqi kiraye ke har mahine aur kul raqam ka hisaab likh kar kirayedar ko tehreeri mutalba (written rent demand) bhejein aur delivery ka saboot rakhein.'
+        : 'List each unpaid month and the total rent arrears in a dated written demand to the tenant and keep proof of delivery.';
+    const steps = base.steps.slice();
+    steps.splice(1, 0, arrearsStep);
+    const followUp = lang === 'ur'
+      ? 'اپنا صوبہ اور یہ بتائیں کہ تحریری معاہدہ ہے یا نہیں — تو میں متعلقہ کرایہ داری قانون اور فورم تک بات محدود کر سکتا ہوں۔'
+      : lang === 'roman'
+        ? 'Apna province aur yeh batayein ke likhit agreement hai ya nahi — to main laagu rent qanoon aur forum tak baat mehdood kar sakta hoon.'
+        : 'Tell me your province and whether you have a written agreement, and I can narrow down the applicable rent law and forum.';
+    return { lead: combinedLead, steps, followUp };
+  }
   if (key === 'cyber-harassment') {
     const block = GUIDANCE['cyber-harassment'];
     const base = block && (block[lang] || block.en);
@@ -2019,12 +2552,48 @@ function refundTiers(chunk) {
 }
 
 function numberedSteps(chunk, max = 5) {
-  const lines = String(chunk?.text || '').split('\n').map(l => l.trim()).filter(Boolean);
+  const rawText = String(chunk?.text || '');
+  const rawLines = rawText.split('\n');
+  // Indented sub-lists (e.g. "  1. Full name and details of the student..."
+  // under "must contain:" or "including:") are form fields or checklist details,
+  // never top-level user action steps.
+  const topLines = [];
+  let inChecklist = false;
+  for (const rl of rawLines) {
+    const trimmed = rl.trim();
+    if (!trimmed) { inChecklist = false; continue; }
+    if (inChecklist && /^\s{2,}(?:\d+[.)]|[-*•])\s+/.test(rl)) continue;
+    if (/(?:must\s+(?:contain|include)|including)\s*:\s*$/i.test(trimmed)) {
+      inChecklist = true;
+      if (/^step\s*\d+\s*[:.)\-\u2013\u2014]/i.test(trimmed)) {
+        topLines.push(trimmed.replace(/\s+(?:including|must\s+(?:contain|include))\s*:\s*$/i, '.'));
+      }
+      continue;
+    }
+    inChecklist = false;
+    if (/^\s{2,}/.test(rl)) continue;
+    topLines.push(trimmed);
+  }
+  const lines = rawLines.map(l => l.trim()).filter(Boolean);
   // "3. SCOPE" / "4. CANCELLATION/WITHDRAWAL" are numbered section labels in a
   // policy document, not steps; treating them as steps printed a list of
   // headings under "What to do / procedure".
-  const steps = lines.filter(l => /^\d+[.)]\s+\S/.test(l) && !isFeeRowLine(l) && !isLabelStubLine(l) && !isHeadingLine(l)).slice(0, max);
-  return steps.length >= 2 ? steps : [];
+  const steps = topLines.filter(l => (/^\d+[.)]\s+\S/.test(l) || /^step\s*\d+\s*[:.)\-\u2013\u2014]+\s*\S/i.test(l))
+    && !isFeeRowLine(l) && !isLabelStubLine(l) && !isHeadingLine(l)).slice(0, max);
+  if (steps.length >= 2) return steps;
+  // Some published leaflets pack numbered steps inline ("STEP 1:- ... STEP 2:- ...").
+  const inlineLine = lines.find(l => /\bstep\s*1\s*[:.)\-\u2013\u2014]+/i.test(l) && /\bstep\s*2\s*[:.)\-\u2013\u2014]+/i.test(l));
+  if (inlineLine) {
+    const startIdx = inlineLine.search(/\bstep\s*1\s*[:.)\-\u2013\u2014]+/i);
+    const body = inlineLine.slice(startIdx).replace(/"+$/g, '');
+    const inlineSteps = body.split(/(?=\bstep\s*\d+\s*[:.)\-\u2013\u2014]+)/i)
+      .map(s => s.replace(/^["\s]+|["\s]+$/g, '').trim())
+      .filter(s => /^step\s*\d+\s*[:.)\-\u2013\u2014]+\s*\S/i.test(s));
+    const surveyLine = lines.find(l => /registration\s+desk|household\s+survey/i.test(l) && !isCorpusMetaLine(l));
+    const merged = surveyLine ? [surveyLine.replace(/^"+|"+$/g, ''), ...inlineSteps] : inlineSteps;
+    if (merged.length >= 2) return merged.slice(0, max);
+  }
+  return [];
 }
 
 /** Whole-sentence bound that never cuts mid-word: legal text is never left as a
@@ -2043,7 +2612,8 @@ function stepsFromRecords(procedures, chunks, max = 5, roman = false, urdu = fal
     : urdu ? 'یہ اقدامات مستند ریکارڈ سے لیے گئے ہیں (اصل متن انگریزی میں):' : '';
   const source = procedures.find(c => numberedSteps(c, max).length)
     || (chunks || []).find(c => numberedSteps(c, max).length);
-  const steps = numberedSteps(source, max).map(s => boundSentence(s.replace(/^\d+[.)]\s+/, ''), cap));
+  const steps = numberedSteps(source, max).map(s => boundSentence(
+    s.replace(/^step\s*\d+\s*[:.)\-\u2013\u2014]+\s*/i, '').replace(/^\d+[.)]\s+/, ''), cap));
   if (steps.length) {
     return [lead, ...steps.map(s => `- ${s}`)].filter(Boolean).join('\n');
   }
@@ -2077,7 +2647,7 @@ function stepsFromRecords(procedures, chunks, max = 5, roman = false, urdu = fal
 // anything in that domain, and the brief forbids them. No steps in evidence
 // means no steps section, which the caller already handles.
 function buildPracticalSteps(query, chunks, domain, isRoman, isUrdu = false) {
-  const procedures = chunks.filter(c => /PROCEDURE|WORKFLOW|_STAGES|_PROCESS|MARAHIL/i.test(String(c.key || '')));
+  const procedures = chunks.filter(c => /PROCEDURE|WORKFLOW|_STAGES|_PROCESS|_STEPS|MARAHIL/i.test(String(c.key || '')));
   return stepsFromRecords(procedures, chunks, 5, isRoman, isUrdu);
 }
 
@@ -2164,10 +2734,22 @@ function topicLabel(chunk) {
   return label.length > 90 ? `${label.slice(0, 90).replace(/\s+\S*$/, '')}…` : label;
 }
 
-/** The record's own text must name this provision; a sequential chunk key does not. */
+const PRIMARY_STATUTE_DOCS = new Set([
+  'constitution_1973', 'ppc_1860', 'crpc_1898', 'cpc_1908', 'peca_2016',
+  'family_laws_1961', 'contract_act_1872', 'specific_relief_act_1877',
+  'evidence_qso_1984', 'limitation_act_1908', 'arbitration_act_1940',
+  'sales_of_goods_act_1930', 'police_order_2002', 'nab_ordinance_1999',
+  'ata_1997', 'customs_act_1969', 'elections_act_2017', 'companies_act_2017'
+]);
+
+/** The record's own text must name this provision; a sequential chunk key does not.
+ *  Primary statutory codes (PPC, CrPC, Constitution, etc.) store actual statutory
+ *  section/article numbers in `chunk.key` even when the provision body does not
+ *  repeat its own number. */
 function recordStatesOwnKey(chunk, key) {
   const k = String(key || '');
   if (!/^\d+[a-z]*$/i.test(k)) return true;
+  if (PRIMARY_STATUTE_DOCS.has(String(chunk?.docId || ''))) return true;
   const text = `${chunk?.chunkTitle || ''} ${chunk?.text || ''}`;
   return new RegExp(`(?:section|article|rule|order|dafa|dhara|دفعہ|آرٹیکل)\\s*(?:no\\.?)?\\s*#?\\s*${k}\\b`, 'i').test(text);
 }
@@ -2175,10 +2757,21 @@ function recordStatesOwnKey(chunk, key) {
 // Build concise legal basis — just the law names and sections, not full text.
 // Each line also names the LAYER it belongs to (Part 7), so a university rule and
 // an Act of Parliament are never printed as the same kind of rule.
-function buildConciseLegalBasis(chunks, L, cap = 4, scopeLang = null, asked = null) {
-  const { provisions, topics } = categorize(chunks);
+function buildConciseLegalBasis(chunks, L, cap = 4, scopeLang = null, asked = null, preserveLeading = 1) {
+  const { provisions, topics, procedures, remedies } = categorize(chunks);
+  // Keep leading answer/companion records at the front so a tangential numeric-
+  // keyed provision (e.g. Sale of Goods Act s.12, CrPC 173, or Women Protection
+  // s.11 on Khula+custody) never displaces the primary or companion record.
+  const lead = (chunks || []).slice(0, Math.max(1, preserveLeading));
+  const ordered = [];
+  const seen = new Set();
+  for (const c of [...lead, ...provisions, ...topics, ...procedures, ...remedies]) {
+    if (!c || seen.has(c)) continue;
+    seen.add(c);
+    ordered.push(c);
+  }
   const lines = [];
-  for (const c of [...provisions, ...topics].slice(0, cap)) {
+  for (const c of ordered.slice(0, cap)) {
     // Only legislation records carry a real section/article number in their key.
     // Guides and directories number their entries sequentially, so printing
     // "Section 1" for one would quote a citation that does not exist, and the
@@ -2194,7 +2787,14 @@ function buildConciseLegalBasis(chunks, L, cap = 4, scopeLang = null, asked = nu
     // those documents the record IS its section, so name and attribute the
     // section. Legislation and case law keep the instrument's name and court.
     const isGuide = /guide|digest|workflow|handbook|manual|directory/i.test(String(c.documentType || ''));
-    const name = isGuide ? (displayTitle(c.chunkTitle || '') || c.title) : c.title;
+    let name = isGuide ? (displayTitle(c.chunkTitle || '') || c.title) : c.title;
+    // CHILD_CUSTODY sits inside the umbrella family_laws_1961 file, while its
+    // own text cites the Guardians and Wards Act, 1890 read with Muslim
+    // Personal Law. Attribute it to that statute rather than MFLO 1961.
+    if (/^CHILD_CUSTODY$/i.test(String(c.key || ''))
+      && /Guardians and Wards Act,\s*1890/i.test(String(c.text || ''))) {
+      name = 'Guardians and Wards Act, 1890 (read with Muslim Personal Law)';
+    }
     if (label === name) label = '';
     const authority = recordAuthority(c);
     const auth = authority ? ` (${authority})` : '';
@@ -2209,16 +2809,16 @@ function buildConciseLegalBasis(chunks, L, cap = 4, scopeLang = null, asked = nu
 // the file it sits in: one civic document carries the CNIC, passport and NICOP
 // records, and quoting the file title made every civic answer look like it came
 // from the same generic page.
-function buildSources(chunks, cap = 4, asked = null, lang = 'en') {
+function buildSources(chunks, cap = 4, asked = null, lang = 'en', allowDistinctLabels = false) {
   const seen = new Set();
   const lines = [];
   for (const c of chunks.slice(0, cap)) {
     const label = topicLabel(c);
     const url = recordSource(c, asked);
-    // One line per source document. Two records from the same document were
-    // printed as two differently labelled bullets pointing at the same page,
-    // which reads as two independent authorities.
-    const id = url || label;
+    // One line per source document unless a multi-part companion record (e.g.
+    // Khula + Child Custody, 498A + 489F, Due Process + Right to Appeal) needs
+    // both distinct topic titles visible alongside their official portal URL.
+    const id = allowDistinctLabels ? `${label}|${url}` : (url || label);
     if (seen.has(id)) continue;
     seen.add(id);
     // A portal home page is the publisher, not a link to this record. Saying so
@@ -2336,7 +2936,7 @@ export function composeOwnedModelAnswer(userQuery, chunks, activeLang = 'en', do
   const everydaySituation = (() => {
     try { return resolveEverydayIntent(userQuery).situation; } catch { return null; }
   })();
-  const naturalKey = guidanceKey(userQuery, everydaySituation);
+  const naturalKey = guidanceKey(userQuery, everydaySituation, domain);
   const broadTopic = naturalKey === 'women-rights';
   const chunkCap = broadTopic ? 15 : lvl.chunkCap;
   // The depth cap decides how MANY records the answer may use — it must not
@@ -2361,7 +2961,86 @@ export function composeOwnedModelAnswer(userQuery, chunks, activeLang = 'en', do
   // evidence order; re-rank them by the words of THIS question so the section
   // content comes from the record that addresses the ask, not the one that merely
   // scored highest on generic terms.
-  const focus = policyFamilyOrder(userQuery, rankRecords(userQuery, pool)).slice(0, chunkCap);
+  const rankedPoolRaw = policyFamilyOrder(userQuery, rankRecords(userQuery, pool));
+  // Academic marking / teacher grievance source-selection hygiene: exclude
+  // student-cheating (UNFAIR_MEANS_AND_MALPRACTICE), paper-leak, unasked
+  // Hyderabad-only, and HEC sign-in/sign-up portal records when on-point
+  // examination/grievance records exist, and prioritize STUDENT_EXAMINATION_RIGHTS
+  // on school/college queries so unrelated university/portal chunks never leak
+  // into Relevant law, What the law says, What you can do, or Sources.
+  const isAcademicGrievanceComposerAsk = domain === 'education'
+    && (/\b(fail(?:ing|ed|s)?|unfair\s+(?:mark\w*|grad\w*|fail\w*)|mark(?:s|ing)|recheck\w*|re.?evaluat\w*|grading\s+dispute|personal\s+grudge|dushmani|guss[ae]|discriminat\w*|retaliat\w*|bias\w*)\b/i.test(userQuery)
+      || (/\b(teacher\w*|professor\w*|lecturer\w*)\b/i.test(userQuery) && /\b(unfair\w*|fail\w*|grad\w*|mark\w*|misconduct|grudge|grievance|complaint)\b/i.test(userQuery)))
+    && !/\b(unfair\s+means|copying|cheat\w*|impersonat\w*|malpractice|paper\s+leak|leaked\s+paper|harass\w*|sexual|molest\w*)\b/i.test(userQuery);
+  const isSchoolGrievanceComposer = isAcademicGrievanceComposerAsk
+    && /\b(schools?|primary\s+school|high\s+school|my\s+child|mera\s+bacha|meri\s+bachi)\b|اسکول/i.test(userQuery)
+    && !/\b(universit(?:y|ies)|professor\w*|semester|cgpa)\b/i.test(userQuery);
+  const isCollegeGrievanceComposer = isAcademicGrievanceComposerAsk
+    && !isSchoolGrievanceComposer
+    && /\b(colleges?|intermediate|fsc|hssc|bise|board\s+exam)\b|کالج/i.test(userQuery)
+    && !/\b(universit(?:y|ies)|professor\w*)\b/i.test(userQuery);
+  const mentionsHyderabadComposer = /\bhyderabad\b|حیدرآباد/i.test(userQuery);
+  let rankedPool = rankedPoolRaw;
+  if (isAcademicGrievanceComposerAsk) {
+    const isNoiseForAcademicGrievance = (c) => {
+      const k = String(c?.key || '');
+      const d = String(c?.docId || '');
+      if (k === 'UNFAIR_MEANS_AND_MALPRACTICE' || k === 'PAPER_LEAK_AND_IRREGULARITIES') return true;
+      if (k === 'HYDERABAD_SPECIFIC_RESOURCES' && !mentionsHyderabadComposer) return true;
+      if (d === 'hec_student_support_programs') return true;
+      if (k === 'EXAMINATION_SCHEDULING' || k === 'SUPPLEMENTARY_EXAMINATIONS' || k === 'RESULT_DECLARATION_AND_GAZETTE') return true;
+      return false;
+    };
+    const cleaned = rankedPoolRaw.filter(c => !isNoiseForAcademicGrievance(c));
+    if (cleaned.length > 0) {
+      const eduGrievancePriority = (c) => {
+        const k = String(c?.key || '');
+        if (isSchoolGrievanceComposer) {
+          if (k === 'STUDENT_EXAMINATION_RIGHTS') return 0;
+          if (k === 'RE_EVALUATION_AND_RECHECKING') return 1;
+          if (k === 'GRIEVANCE_REDRRESSAL') return 2;
+          return 5;
+        }
+        if (isCollegeGrievanceComposer) {
+          if (k === 'STUDENT_EXAMINATION_RIGHTS') return 0;
+          if (k === 'EXAMINATION_GRIEVANCE_AND_APPEAL') return 1;
+          if (k === 'RE_EVALUATION_AND_RECHECKING') return 2;
+          if (k === 'GRIEVANCE_REDRRESSAL') return 3;
+          return 5;
+        }
+        if (k === 'EXAMINATION_GRIEVANCE_AND_APPEAL') return 0;
+        if (k === 'GRIEVANCE_REDRRESSAL') return 1;
+        if (k === 'RE_EVALUATION_AND_RECHECKING') return 2;
+        if (k === 'STUDENT_EXAMINATION_RIGHTS') return 3;
+        if (k === 'RIGHT_TO_APPEAL') return 4;
+        return 5;
+      };
+      rankedPool = cleaned.slice().sort((a, b) => eduGrievancePriority(a) - eduGrievancePriority(b));
+      // For school-level queries, keep ONLY Student Examination Rights if present
+      // so university disciplinary/appeal chunks do not clutter the school footer.
+      if (isSchoolGrievanceComposer) {
+        const schoolExamOnly = rankedPool.filter(c => String(c?.key || '') === 'STUDENT_EXAMINATION_RIGHTS');
+        if (schoolExamOnly.length > 0) rankedPool = schoolExamOnly;
+      }
+    }
+  }
+  let focus = rankedPool.slice(0, chunkCap);
+  // Preserve companion procedure/statute records when beginner chunkCap would
+  // otherwise drop retrieved BAIL_PROCEDURE (E3), CHILD_CUSTODY (E6), or
+  // RIGHT_TO_APPEAL / DISCIPLINARY_PROCEEDINGS (M8).
+  const isPreArrestAsk = /\b(pre[- ]?arrest|anticipatory|before\s+arrest|giraftari\s+se\s+pehle|498)\b|قبل\s*از\s*گرفتاری/i.test(userQuery);
+  const isKhulaCustodyAsk = /\bkhula\b|خلع/i.test(userQuery) && /\b(custody|hizanat|child|children|minor|bacha|bachon)\b|حضانت|بچوں/i.test(userQuery);
+  const isEduDiscAsk = /\b(university|college|hec|semester|transcript|exam|student|talib|teacher|professor|school|جامعہ|یونیورسٹی)\b/i.test(userQuery)
+    && /\b(show.?cause|result|withh(?:o|e)ld|rok\w*|suspend|expel|disciplin\w*|grievance|appeal|complain\w*|shikayat|hearing|recheck\w*|re.?evaluat\w*|fail(?:ing|ed|s)?|mark(?:s|ing)|grad(?:e|es|ing)|unfair\w*|discriminat\w*|grudge|dushmani)\b/i.test(userQuery);
+  for (const extra of rankedPool) {
+    if (focus.includes(extra)) continue;
+    const k = String(extra?.key || '');
+    if ((isPreArrestAsk && (/^(?:498|498A|489F|BAIL_PROCEDURE)$/i.test(k) || /PRE_ARREST_BAIL/i.test(k)))
+      || (isKhulaCustodyAsk && (/^(?:KHULA_PROCEDURE|CHILD_CUSTODY|25|17)$/i.test(k)))
+      || (isEduDiscAsk && (/^(?:DISCIPLINARY_PROCEEDINGS|SHOW_CAUSE_NOTICE|RIGHT_TO_APPEAL|GRIEVANCE_REDR+ESSAL|APPLICABLE_LAW_AND_AUTHORITY|EXAMINATION_GRIEVANCE_AND_APPEAL|RE_EVALUATION_AND_RECHECKING|STUDENT_EXAMINATION_RIGHTS)$/i.test(k)))) {
+      focus = [...focus, extra];
+    }
+  }
   const { provisions, remedies, precedents } = categorize(focus);
   // Being a PROVISION does not qualify a record to answer. Measured on a ragging
   // complaint: the topically first record was "Prohibition of Ragging in Hostels",
@@ -2422,7 +3101,7 @@ export function composeOwnedModelAnswer(userQuery, chunks, activeLang = 'en', do
   const grounded = support.filter(c => sameJurisdiction(c, answerRecord));
   const out = [];
   const push = (label, body) => { if (body && String(body).trim()) out.push(`**${label}**\n${String(body).trim()}`); };
-  const hasProcedure = focus.some(c => /PROCEDURE|WORKFLOW|_STAGES|_PROCESS|MARAHIL/i.test(String(c.key || '')));
+  const hasProcedure = focus.some(c => /PROCEDURE|WORKFLOW|_STAGES|_PROCESS|_STEPS|MARAHIL/i.test(String(c.key || '')));
   const plan = answerPlan(detectQueryIntent(userQuery, domain), isLegalProblemQuery(userQuery),
     hasProcedure, provisions.length > 0, focus.length > 0);
 
@@ -2437,13 +3116,33 @@ export function composeOwnedModelAnswer(userQuery, chunks, activeLang = 'en', do
   //    broke the language rule and buried the actionable part.
   const aScope = deriveChunkScope(answerRecord);
   const askedHere = (evidence && evidence.scope && evidence.scope.asked) || detectQueryScope(userQuery);
-  const showFraming = aScope.scopeLevel !== 'national'
-    || Boolean(askedHere && (askedHere.city || askedHere.province || askedHere.institutionNamed));
-  const framing = showFraming ? scopeLabel(aScope, scopeLang, askedHere) : null;
+  const userNamedPlace = Boolean(askedHere && (askedHere.city || askedHere.province || askedHere.institutionNamed));
   const natural = naturalKey
     ? naturalGuidance(naturalKey, isUrdu ? 'ur' : (isRoman ? 'roman' : 'en'), { focus, userQuery, domain })
     : null;
-  const synthesis = clipSentences(synthesizePlainAnswer(userQuery, focus, domain, isRoman, isUrdu), lvl.answerSentences, lvl.answerChars);
+  // When using province-neutral natural guidance on a query that named no
+  // city/province/institution (e.g. R4, M3), do not stamp an unasked single-
+  // province or ICT framing prefix ("Agar mamla Punjab mein hai to:" /
+  // "If this is in Islamabad Capital Territory:") onto the answer.
+  const suppressUnaskedProvincialFrame = Boolean(natural && !userNamedPlace && aScope.scopeLevel !== 'national');
+  const showFraming = !suppressUnaskedProvincialFrame && (aScope.scopeLevel !== 'national' || userNamedPlace);
+  const framing = showFraming ? scopeLabel(aScope, scopeLang, askedHere) : null;
+  const queryIntent = detectQueryIntent(userQuery, domain);
+  const langKey = isUrdu ? 'ur' : (isRoman ? 'roman' : 'en');
+  // Evidence-gated structured explanations for pre-arrest bail, combined Khula +
+  // child custody, and university disciplinary due-process queries. Only non-empty
+  // when the required supporting records are actually present in `focus`.
+  const isWithheldResultDueProcessAsk = domain === 'education'
+    && /\bresult\b/i.test(userQuery)
+    && /\b(withh(?:e|o)ld|rok\w*|without\s+(?:any\s+)?(?:hearing|notice|show.?cause)|no\s+(?:hearing|notice))\b/i.test(userQuery);
+  const groundedExplanation = !shortStyle
+    ? (buildPreArrestBailSynthesis(userQuery, focus, langKey)
+      || buildKhulaCustodySynthesis(userQuery, focus, langKey)
+      || ((queryIntent === 'discipline' || isWithheldResultDueProcessAsk) ? buildDisciplineSynthesis(userQuery, focus, langKey) : '')
+      || buildAcademicGrievanceSynthesis(userQuery, focus, langKey, domain))
+    : '';
+  const synthesis = groundedExplanation
+    || clipSentences(synthesizePlainAnswer(userQuery, focus, domain, isRoman, isUrdu), lvl.answerSentences, lvl.answerChars);
   // Roman Urdu quotes one bounded clause, not the paragraph it sits in — the same
   // ceiling the "says" part already uses. Quoting nothing left the Roman answer
   // with only topic titles, so a citizen reporting a deduction from an 8171
@@ -2463,17 +3162,20 @@ export function composeOwnedModelAnswer(userQuery, chunks, activeLang = 'en', do
     ? `اس معاملے میں مستند ریکارڈ کے مطابق (اصل قانونی متن انگریزی میں نقل کیا گیا ہے): «${urduClause}»`
     : 'اس سوال کا جواب درج ذیل مستند ریکارڈ سے ملتا ہے۔';
   const romanQuoteLead = romanClause ? `Record ke mutabiq: ${romanClause}` : '';
-  const lead = isUrdu
-    ? (synthesis || urduQuoteLead)
-    : isRoman
-      ? (synthesis || romanQuoteLead)
-      : recordLead(answerRecord, lvl.answerSentences, lvl.answerChars, userQuery);
+  const romanPrefersSynthesis = (queryIntent === 'police-fir' || queryIntent === 'discipline' || Boolean(groundedExplanation)) && Boolean(synthesis);
+  const lead = groundedExplanation
+    ? groundedExplanation
+    : isUrdu
+      ? (synthesis || urduQuoteLead)
+      : isRoman
+        ? (romanPrefersSynthesis ? synthesis : (romanQuoteLead || synthesis))
+        : recordLead(answerRecord, lvl.answerSentences, lvl.answerChars, userQuery);
   let directAnswer = (natural && natural.lead) || lead || synthesis;
   const followUp = natural ? trimAnsweredFollowUp(natural.followUp, userQuery) : '';
   if (followUp) directAnswer = `${directAnswer}\n\n${followUp}`;
   if (directAnswer && framing) directAnswer = `${framing}: ${directAnswer}`;
   // Never let a university/city/province record read as Pakistan-wide law.
-  const guard = applicabilityNote(aScope, scopeLang);
+  const guard = suppressUnaskedProvincialFrame ? '' : applicabilityNote(aScope, scopeLang);
   if (directAnswer && guard) directAnswer = `${directAnswer} ${guard}`;
   if (plan.has('answer') && directAnswer) push(L.answer, directAnswer);
 
@@ -2481,11 +3183,26 @@ export function composeOwnedModelAnswer(userQuery, chunks, activeLang = 'en', do
   //    The record the answer itself was built from leads, so the "law" line names
   //    the instrument the guidance above came from rather than a record that only
   //    shares a word with the question.
+  const companionStatutes = support.filter(c => c !== answerRecord && (
+    (/^154$/i.test(String(c.key || '')) && /\bfir\b|first\s+information\s+report/i.test(userQuery))
+    || (/^489F$/i.test(String(c.key || '')) && /\b489[- ]?f\b|\bcheque\b/i.test(userQuery))
+    || (/^498$/i.test(String(c.key || '')) && /\b(498|pre[- ]?arrest|bail)\b/i.test(userQuery))
+    || (/^CHILD_CUSTODY$/i.test(String(c.key || '')) && isKhulaCustodyAsk)
+    || (/^RIGHT_TO_APPEAL$/i.test(String(c.key || '')) && isEduDiscAsk)
+  )).slice(0, 2);
+  const companionStatute = companionStatutes[0] || null;
   if (!shortStyle && plan.has('law') && lvl.legalBasis > 0) {
+    // When a query explicitly cites a section (e.g. 489-F), relies on Section
+    // 498 alongside 498-A when both are retrieved, asks a multi-part Khula +
+    // custody or university due-process + appeal question, or asks about FIR
+    // refusal with Section 154 retrieved, preserve those companion records even
+    // at beginner depth so core legal grounding is never silently dropped.
     const lawSupport = answerRecord
-      ? [answerRecord, ...support.filter(c => c !== answerRecord)]
+      ? [answerRecord, ...companionStatutes, ...support.filter(c => c !== answerRecord && !companionStatutes.includes(c))]
       : support;
-    const lawLines = buildConciseLegalBasis(lawSupport, L, lvl.legalBasis, scopeLang, askedHere);
+    const preserveN = 1 + companionStatutes.length;
+    const lawCap = companionStatutes.length ? Math.max(lvl.legalBasis, preserveN) : lvl.legalBasis;
+    const lawLines = buildConciseLegalBasis(lawSupport, L, lawCap, scopeLang, askedHere, preserveN);
     if (lawLines) push(L.law, lawLines);
   }
 
@@ -2494,34 +3211,128 @@ export function composeOwnedModelAnswer(userQuery, chunks, activeLang = 'en', do
   //    One shared generic word ("case", "court") does not make a record about
   //    the thing that was asked, and quoting such a record pastes a different
   //    case's facts into this answer.
-  const nextCandidate = grounded.find(c => c !== answerRecord);
   // A bank-deduction answer already names the forum in its first two sentences.
   // The generic clause that passes the word tests here is depositor protection
   // (deposit insurance and account secrecy), which shares "bank" and "account"
   // with the question but says nothing about disputing a debit; the answer
   // record's own next sentence (the appeal route) is the useful support.
-  const second = !isBankDeductionAsk(userQuery) && nextCandidate
-    && queryTermHits(userQuery, nextCandidate) >= 2
-    && ownIdentityHits(userQuery, nextCandidate) >= 1 ? nextCandidate : null;
-  const secondLead = recordLead(second, lvl.answerSentences, lvl.explanationChars, userQuery);
+  const second = !isBankDeductionAsk(userQuery)
+    ? (grounded.find(c => c !== answerRecord
+        && queryTermHits(userQuery, c) >= 2
+        && ownIdentityHits(userQuery, c) >= 1)
+      || grounded.find(c => c !== answerRecord
+        && queryTermHits(userQuery, c) >= 1
+        && ownIdentityHits(userQuery, c) >= 2)
+      || null)
+    : null;
+  let secondLead = recordLead(second, lvl.answerSentences, lvl.explanationChars, userQuery);
+  // Prevent incomplete/truncated Section 489-F statutory quotations: if the
+  // complete statutory sentence does not fit within lvl.explanationChars, omit
+  // the quotation rather than outputting a mid-sentence fragment.
+  if (second && second.docId === 'ppc_1860' && /^489F$/i.test(String(second.key || ''))) {
+    const full489f = recordBody(second);
+    if (full489f.length <= lvl.explanationChars && /[.!?]\s*$/.test(full489f)) {
+      secondLead = full489f;
+    } else if (!/[.!?]\s*$/.test(secondLead)) {
+      secondLead = '';
+    }
+  }
+  // On CHILD_CUSTODY, surface welfare/best-interest evidence and welfare
+  // factors only — omit age-transfer lines that could undermine the
+  // welfare-first explanation.
+  if (second && /^CHILD_CUSTODY$/i.test(String(second.key || ''))) {
+    const custBody = recordBody(second);
+    const welfareLines = splitSentences(custBody).filter(s =>
+      /\b(welfare|best\s+interest|preference|paramount)\b/i.test(s)
+      && !/\b(prescribed\s+age|until\s+the\s+age|age\s+of\s+7|puberty|transfer\s+to\s+the\s+father)\b/i.test(s));
+    if (welfareLines.length) {
+      secondLead = clipSentences(welfareLines.join(' '), Math.max(lvl.answerSentences, 3), Math.max(lvl.explanationChars, 480));
+    }
+  }
   const selfRest = secondLead ? '' : recordContinuation(answerRecord, lead, lvl.answerSentences, lvl.explanationChars, userQuery);
   const unusedRest = (secondLead || selfRest || isBankDeductionAsk(userQuery))
     ? '' : nextGroundedExplanation(userQuery, grounded, answerRecord, lvl);
-  const rawSays = secondLead || selfRest || unusedRest;
+  const answerRecordExcerpt = recordLead(answerRecord, lvl.answerSentences, lvl.explanationChars, userQuery);
+  // Avoid quoting generic multi-province workflow day-counts ("15-day" / "30 days")
+  // as nationwide statutory law when province-neutral tenancy guidance is active
+  // and the user has not named a province.
+  const isProvinceUnknownWorkflowTenancy = Boolean(
+    (naturalKey === 'tenancy-eviction' || naturalKey === 'tenancy')
+    && !userNamedPlace
+    && /TENANCY_DISPUTE_PROCEDURE|WORKFLOW_TENANCY_DISPUTE/i.test(String(answerRecord?.key || ''))
+  );
+  const rawSays = natural
+    ? ((!suppressUnaskedProvincialFrame && !isProvinceUnknownWorkflowTenancy)
+      ? (answerRecordExcerpt || secondLead || selfRest || unusedRest) : '')
+    : (secondLead || selfRest || unusedRest);
   // A continuation or sibling record can repeat the very clause the direct
   // answer just quoted; printing it twice adds nothing.
+  const directNorm = norm(directAnswer || '');
   const leadNorm = norm(lead || '');
-  const saysText = rawSays && leadNorm
-    && norm(rawSays).slice(0, 60) === leadNorm.slice(0, 60) ? '' : rawSays;
+  const isDupOfLeadOrAnswer = (txt) => {
+    const n = norm(txt || '');
+    if (!n) return true;
+    const head = n.slice(0, 60);
+    return (leadNorm && head === leadNorm.slice(0, 60) && !natural)
+      || (directNorm && directNorm.includes(head));
+  };
+  let saysText = rawSays && !isDupOfLeadOrAnswer(rawSays) ? rawSays : '';
+  // When Roman Urdu led with a short synthesis (not a quote) and no second/rest
+  // clause surfaced, still quote the primary retrieved record's clause so the
+  // grounded rule is never silently omitted.
+  if (!saysText && isRoman && !natural && romanClause && !isDupOfLeadOrAnswer(romanClause)) {
+    saysText = romanClause;
+  }
+  // E3 guard: when groundedExplanation already covers pre-arrest bail + 489-F,
+  // never emit a mid-sentence truncated statutory fragment in What the law says.
+  if (isPreArrestAsk && groundedExplanation && saysText && !/[.!?]["»]?\s*$/.test(saysText.trim())) {
+    saysText = '';
+  }
+  // M8 guard: when the user explicitly reports receiving NO show-cause notice
+  // or no hearing on a withheld result, suppress generic reply-instruction or
+  // gazette lines and quote retrieved due-process / appeal evidence instead.
+  const noNoticeDisciplinaryAsk = isEduDiscAsk
+    && /\b(without\s+(?:any\s+)?(?:show.?cause|hearing|notice)|bina\s+show.?cause|baghair\s+show.?cause|no\s+(?:show.?cause\s+)?notice|no\s+hearing)\b|بغیر\s+شو\s*کاز/i.test(userQuery);
+  if (noNoticeDisciplinaryAsk) {
+    const isReplyInstruction = /\b(submit\s+a\s+written\s+reply|addressing\s+each\s+allegation|how\s+to\s+respond|results\s+are\s+published\s+through)\b/i.test(saysText);
+    if (!saysText || isReplyInstruction) {
+      const dueProcRec = focus.find(c => /^DISCIPLINARY_PROCEEDINGS$|^APPLICABLE_LAW_AND_AUTHORITY$|^RIGHT_TO_APPEAL$|^EXAMINATION_GRIEVANCE_AND_APPEAL$/i.test(String(c?.key || '')));
+      const dueProcSentences = dueProcRec
+        ? splitSentences(recordBody(dueProcRec)).filter(s =>
+            /\b(due\s+process|natural\s+justice|procedural\s+irregularity|no\s+notice|written\s+notice|opportunity\s+to\s+be\s+heard|personal\s+hearing|controller\s+of\s+examinations|grievance)\b/i.test(s))
+        : [];
+      saysText = dueProcSentences[0] || '';
+    }
+  }
+  // School / college BISE safeguard: do not print an unqualified "15 days" BISE
+  // rechecking rule as a universal rule across all boards, and do not print
+  // university-only text for a school-level teacher grievance.
+  const isSchoolGrievanceAsk = domain === 'education'
+    && /\b(schools?|primary\s+school|high\s+school|my\s+child|mera\s+bacha|meri\s+bachi)\b|اسکول/i.test(userQuery)
+    && !/\b(universit(?:y|ies)|professor\w*|semester|cgpa)\b/i.test(userQuery);
+  const isCollegeGrievanceAsk = domain === 'education'
+    && !isSchoolGrievanceAsk
+    && /\b(colleges?|intermediate|fsc|hssc|bise|board\s+exam)\b|کالج/i.test(userQuery)
+    && !/\b(universit(?:y|ies)|professor\w*)\b/i.test(userQuery);
+  if ((isSchoolGrievanceAsk && /\b15\s+days\b|universit/i.test(saysText))
+    || (isCollegeGrievanceAsk && /\b15\s+days\b/i.test(saysText))) {
+    saysText = '';
+  }
   // Roman Urdu explains first and quotes only the clause that carries the rule;
-  // an English answer keeps the record's own wording in full.
-  const romanQuote = clipSentences(saysText, 1, ROMAN_QUOTE_CHARS);
+  // an English answer keeps the record's own wording in full. Never leave a
+  // bare "Step N: <heading>." without its explanatory sentence.
+  const isBareStepHeading = (s) => /^step\s*\d+\s*[:.)\-\u2013\u2014]\s*[^.]{3,90}\.\s*$/i.test(String(s || '').trim());
+  let romanQuote = clipSentences(saysText, 1, ROMAN_QUOTE_CHARS);
+  if (romanQuote && isBareStepHeading(romanQuote)) {
+    const expanded = clipSentences(saysText, 2, ROMAN_QUOTE_CHARS);
+    romanQuote = expanded && !isBareStepHeading(expanded) ? expanded : '';
+  }
   const explanation = isUrdu
     ? (saysText ? `مستند ریکارڈ مزید یہ بتاتا ہے (اصل متن انگریزی میں): «${clipSentences(saysText, 1, ROMAN_QUOTE_CHARS)}»` : '')
     : isRoman
       ? (romanQuote ? `Verifiable record ke mutabiq: ${romanQuote}` : '')
-      : saysText;
-  if (!shortStyle && plan.has('says') && explanation && !natural) {
+      : (isBareStepHeading(saysText) ? '' : saysText);
+  if (!shortStyle && plan.has('says') && explanation && !suppressUnaskedProvincialFrame) {
     push(L.says, explanation);
   }
 
@@ -2622,8 +3433,12 @@ export function composeOwnedModelAnswer(userQuery, chunks, activeLang = 'en', do
   // 10. Source. Portals named inside the cited document's own accepted records
   //     are listed too — clipping depth must not silently drop a source the
   //     evidence itself provides.
-  const srcLines = buildSources(focus, broadTopic ? 4 : lvl.sources, askedServices, scopeLang);
-  const portals = srcLines ? siblingPortals(focus.slice(0, lvl.sources), chunks) : [];
+  const srcOrder = answerRecord
+    ? [answerRecord, ...companionStatutes, ...focus.filter(c => c !== answerRecord && !companionStatutes.includes(c))]
+    : focus;
+  const srcCap = broadTopic ? 4 : (companionStatutes.length ? Math.max(lvl.sources, 1 + companionStatutes.length) : lvl.sources);
+  const srcLines = buildSources(srcOrder, srcCap, askedServices, scopeLang, companionStatutes.length > 0);
+  const portals = srcLines ? siblingPortals(srcOrder.slice(0, srcCap), chunks) : [];
   if (plan.has('source') && srcLines) {
     push(L.source, [srcLines, ...portals.map(u => `- ${isUrdu ? 'سرکاری پورٹل' : isRoman ? 'Sarkari portal' : 'Official portal'}: ${u}`)].join('\n'));
   }
@@ -2643,13 +3458,42 @@ export function composeOwnedModelAnswer(userQuery, chunks, activeLang = 'en', do
       ? ' Verified records Banking Court (PKR 500,000 se zyada ke disputes) aur Banking Mohtasib ka zikr karte hain, lekin bank ke andar shikayat darj karne ka step-by-step tareeqa corpus mein nahi hai; taza tareeqa bank ke complaint office aur Mohtasib se tasdeeq karein.'
       : ' The verified records name the Banking Court (for disputes involving amounts above PKR 500,000) and the Banking Mohtasib for consumer grievances against banks, but they do not publish a step-by-step complaint procedure; confirm the current process with the bank\'s complaint office and the Mohtasib before filing.')
     : '';
+  const trafficGap = !shortStyle && domain === 'traffic' && !userNamedPlace
+    ? (isUrdu
+      ? ' ٹریفک قوانین، ڈرائیونگ لائسنس/ایکسائز طریقہ کار اور آن لائن ای-چالان کے اعتراض یا ادائیگی کے پورٹلز پاکستان کے مختلف صوبوں اور اسلام آباد کیپیٹل ٹیریٹری میں مختلف ہو سکتے ہیں؛ اس کارپس میں کسی مخصوص صوبے کا آن لائن ای-چالان پورٹل درج نہیں ہے — درست طریقہ اپنے متعلقہ صوبائی ٹریفک پولیس یا ایکسائز دفتر سے تصدیق کریں۔'
+      : isRoman
+        ? ' Traffic qawaneen, licensing/excise tareeqa-e-kar aur online e-challan dispute channels Pakistan ke mukhtalif provinces aur Islamabad Capital Territory mein alag ho sakte hain; is corpus mein kisi province ka online e-challan portal darj nahi hai — durust tareeqa apne mutaliqa provincial Traffic Police ya Excise department se tasdeeq karein.'
+        : ' Traffic regulations, licensing/excise procedures, and online e-challan dispute channels vary across Pakistan\'s provinces and Islamabad Capital Territory; this corpus does not publish province-specific e-challan dispute portals — confirm the current process with your provincial Traffic Police or Excise department.')
+    : '';
   const scopeGap = (evidence && evidence.scope && missingScopeMessage(evidence.scope, scopeLang)) || '';
-  push(L.limit, `${L.limitText}${feeGap}${bankingDisputeGap}${scopeGap}`);
+  push(L.limit, `${L.limitText}${feeGap}${bankingDisputeGap}${trafficGap}${scopeGap}`);
 
   // 12. Citation grounding — the one exit every mode passes through, so a section
   //     number that no cited record states cannot be printed by chat, advice,
-  //     voice or the agent alike.
-  return groundAnswerCitations(out.join('\n\n'), focus, userQuery).text;
+  //     voice or the agent alike. For primary statutory codes (e.g. CrPC 498,
+  //     498A, PPC 489F) whose body text omits its own section number, expose
+  //     the chunk's own verified statutory key to citation grounding so real
+  //     retrieved sections are never stripped from Answer or Relevant law.
+  const groundingFocus = focus.map(c => {
+    const k = String(c?.key || '');
+    if (c && PRIMARY_STATUTE_DOCS.has(String(c.docId || '')) && /^\d+[a-z]*$/i.test(k)) {
+      const prefix = `${c.type === 'ARTICLE' ? 'Article' : 'Section'} ${k}`;
+      return { ...c, text: `${prefix}\n${c.text || ''}` };
+    }
+    return c;
+  });
+  let finalAnswer = groundAnswerCitations(out.join('\n\n'), groundingFocus, userQuery).text
+    .replace(/^-\s+[—–]\s+/gm, '- ');
+  // Keep Roman Urdu answers strictly in Latin script even if a quoted corpus
+  // record embeds an Urdu-script portal footer or title (e.g. "8171 ویب پورٹل").
+  if (isRoman && /[\u0600-\u06FF]/.test(finalAnswer)) {
+    finalAnswer = finalAnswer
+      .replace(/["«]?[^"»\n]*[\u0600-\u06FF][^"»\n]*["»]?/g, (m) => m.replace(/[\u0600-\u06FF\u064B-\u065F\u06F0-\u06F9]+/g, '').replace(/\s{2,}/g, ' ').trim())
+      .replace(/[\u0600-\u06FF\u064B-\u065F\u06F0-\u06F9]+/g, '')
+      .replace(/""|\s+\./g, '.')
+      .replace(/[ \t]{2,}/g, ' ');
+  }
+  return finalAnswer;
 }
 
 // ----------------------------------------------------------------------------

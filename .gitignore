@@ -74,6 +74,7 @@ docs/GC LOGO.png
 # Local OCR language data
 /data/
 /eng.traineddata
+/release/
 /AUDIT_REPORT_2026-09-15.md
 /COMPREHENSIVE_AUDIT_REPORT.md
 /EXPANSION_REPORT.md

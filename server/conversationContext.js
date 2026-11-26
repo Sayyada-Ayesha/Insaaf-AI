@@ -96,7 +96,7 @@ const ROMAN_URDU_HINTS = new Set([
 // Asking for a document, forum or authority is a NEW ask, not a reference. This
 // list is only the cheap first pass; anything it misses is settled by the
 // corpus's own vocabulary in namesItsOwnSubject().
-const SELF_CONTAINED_RE = /\b(act|section|dafa|court|tribunal|police|bank|university|fee|rent|cheque|loan|contract|notice|fir|complaint|appeal|passport|visa|doctor|hospital|salary|deposit|tenancy|arrest|custody|agreement|lawyer|inheritance|probate|warasat|will|land|plot|property|jaidad|qabza|encroach\w*|divorce|khula|maintenance|nafaqa|wages?|employer|cyber\w*|blackmail|harass\w*|abus\w*|murder|theft|dacoity|dowry|child|children)\b/i;
+const SELF_CONTAINED_RE = /\b(act|section|dafa|court|tribunal|police|bank|university|college|school|teacher|professor|lecturer|ustad|student|exam|examination|marks|marking|grade|grading|fail|failing|failed|result|recheck|rechecking|hec|bise|fee|rent|cheque|loan|contract|notice|fir|complaint|appeal|passport|visa|doctor|hospital|salary|deposit|tenancy|arrest|custody|agreement|lawyer|inheritance|probate|warasat|will|land|plot|property|jaidad|qabza|encroach\w*|divorce|khula|maintenance|nafaqa|wages?|employer|cyber\w*|blackmail|harass\w*|abus\w*|murder|theft|dacoity|dowry|child|children)\b/i;
 
 export function tokenizeTurn(query) {
   return String(query || '').toLowerCase().trim().split(/[^'\p{L}\p{N}]+/u).filter(Boolean);
@@ -173,8 +173,10 @@ export function resolveThread(userQuery, history, { maxPriorChars = 320 } = {}) 
   // answered with wrongful termination. Only a turn that asks something may stand
   // alone once a thread exists.
   const asksQuestion = /[?؟]/.test(q)
-    || /^(?:(?:now|so|and|ok|okay|well|phir|aur|ab|to)\s+)?(what|how|why|when|where|who|which|can|could|do|does|did|is|are|should|shall|will|would|kya|kaise|kaun|kab|kahan|kyun|kidhar|کیا|کیسے|کیوں|کب|کہاں|کون)\b/i.test(q)
-    || /\b(tell me|explain|describe|guide me|advise me|batao|bataen|batayein|samjhao|samjhayein|rehnumai)\b|بتائیں|بتاؤ|سمجھائیں|رہنمائی/i.test(q);
+    || /^(?:(?:now|so|and|ok|okay|well|phir|aur|ab|to)\s+)?(what|how|why|when|where|who|which|can|could|do|does|did|is|are|should|shall|will|would|kya|kia|kaise|kese|kaun|kab|kahan|kyun|kidhar|کیا|کیسے|کیوں|کب|کہاں|کون)\b/i.test(q)
+    || /\b(tell me|explain|describe|guide me|advise me|batao|bataen|batayein|samjhao|samjhayein|rehnumai)\b|بتائیں|بتاؤ|سمجھائیں|رہنمائی/i.test(q)
+    || (!/^(?:to|toh|phir|aur|ab|and|so|then)\b/i.test(q)
+      && (/\b(?:kya|kia)\s+(?:karein|krein|karen|karun|karoon|karna|krna|karo|kro|ho\s+sakta|hoga)\b|\b(?:kahan|kaise|kese)\s+(?:complain|shikayat|apply|jaen|jayein|file|darj)\b/i.test(q)));
   const supplyingFact = !asksQuestion;
   // "What can I do next?" names nothing the corpus can search for, but the
   // corpus-vocabulary test can still see a stray lexicon word in it. A short turn

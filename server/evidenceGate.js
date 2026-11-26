@@ -434,7 +434,21 @@ const EVIDENCE_VARIANTS = {
   dispossessed: 'dispossession dispossess possession',
   jaidad: 'property immovable',
   plot: 'property land immovable',
-  plots: 'property land immovable'
+  plots: 'property land immovable',
+  // Academic grievance / unfair marking vocabulary so Roman Urdu and English
+  // teacher/grading complaints match the indexed examination & grievance records.
+  dushmani: 'grievance bias complaint unfair',
+  gusse: 'grievance bias complaint unfair',
+  gussa: 'grievance bias complaint unfair',
+  ustad: 'teacher instructor faculty',
+  imtehan: 'examination exam',
+  parcha: 'paper examination script',
+  rechecking: 'rechecking re-evaluation marks script',
+  marking: 'marks evaluation rechecking grading',
+  failing: 'fail failed marks grading examination',
+  fail: 'failed marks grading examination',
+  grudge: 'grievance bias unfair complaint',
+  discriminating: 'discrimination bias grievance appeal'
 };
 
 /**
@@ -716,9 +730,15 @@ export function evaluateEvidence(userQuery, retrieval, opts = {}) {
     const POSSESSION_ASK_RE = /\b(?:qabza\w*|kabza\w*|dispossess\w*|encroach\w*|trespass\w*|occup(?:y|ied|ying|ation)|illegal\w*\s+possession|ejectment|evict\w*)\b|(?:قبضہ|قبضے|متصرف)/i;
     const recordNamesPossession = /\b(?:possess\w*|dispossess\w*|ejectment|encroach\w*|occupat\w*|eviction)\b/i
       .test(`${c.chunkTitle || ''} ${c.text || ''}`);
+    // An education/academic-marking ask routed to education must not be vetoed
+    // by domainProfile's statistical weights on "unfair" (consumer) or
+    // "discrimination" (rights) or "child" (family/province) when the record is
+    // a verified education/examination/grievance document.
+    const EDUCATION_ASK_RE = /\b(?:teacher\w*|professor\w*|lecturer\w*|ustad|universit(?:y|ies)|colleges?|schools?|students?|exam\w*|recheck\w*|re.?evaluat\w*|marking|grading|cgpa|hec|bise)\b|(?:استاد|ٹیچر|پروفیسر|یونیورسٹی|کالج|اسکول|امتحان)/i;
     const subjectOverridden = subj.checked && !subj.ok && domainOk
       && (exact >= 8
         || (OFFENCE_DOMAINS.has(domain) && OFFENCE_ASK_RE.test(String(userQuery)))
+        || (domain === 'education' && EDUCATION_ASK_RE.test(String(userQuery)))
         || (POSSESSION_ASK_RE.test(String(userQuery)) && recordNamesPossession));
     const offSubject = subj.checked && !subj.ok && !subjectOverridden;
     // Words of the resolved situation this record actually carries. Two of them,
@@ -934,6 +954,7 @@ function buildCorrectiveQuery(userQuery, ev, attemptNo) {
       const layers = nothingAccepted ? sc.ladder.slice(0, 2) : [sc.missingTop || sc.ladder[0]];
       for (const layer of layers) {
         if (!layer || layer === 'national') continue;
+        if (layer === 'local_city' && ev.domain === 'education' && !(sc.asked && sc.asked.city)) continue;
         if (layer === 'university' && ev.institutionQuery) scopeTerms.push(ev.institutionQuery);
         else scopeTerms.push(SCOPE_TERMS[layer] || '');
       }

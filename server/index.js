@@ -2001,8 +2001,8 @@ console.log(`[updates] registry=${updateRegistryInit.sources} sources (${updateR
 // an Urdu-script sentence never satisfied the Latin one and fell through to the
 // civic classifier — a police-refusal FIR question was answered as a police
 // complaint and a neighbour-encroachment question became a district clarification.
-const CIVIC_DISPUTE_RE = /\b(inheritance|warasat|probate|will|landlord|tenant|kiraya|rent|security\s+deposit|evict|qabza|encroach\w*|plot|land|property|jaidad|salary|tankhwah|wages|employer|dismiss\w*|terminat\w*|bank|cheque|loan|cyber\w*|blackmail|hack\w*|divorce|khula|maintenance|nafqa|nafaqa|kharcha|shohar|shauhar|talaq|talaaq|custody|consumer|defective|accident|negligence|defamation|assault|theft|murder|dacoity|drug|fir)\b/i;
-const CIVIC_DISPUTE_URDU_RE = /ایف\s*آئی\s*آر|پولیس|تھانہ|قبضہ|پلاٹ|زمین|جائیداد|وراثت|کرایہ|تنخواہ|بینک|چیک|طلاق|خلع|نفقہ|خرچہ|شوہر|گرفتاری|ملازم|ڈپازٹ|مکان|مالک/;
+const CIVIC_DISPUTE_RE = /\b(inheritance|warasat|probate|will|landlord|tenant|kiraya|rent|security\s+deposit|evict|qabza|encroach\w*|plot|land|property|jaidad|salary|tankhwah|wages|employer|dismiss\w*|terminat\w*|bank|cheque|loan|cyber\w*|blackmail|hack\w*|divorce|khula|maintenance|nafqa|nafaqa|kharcha|shohar|shauhar|talaq|talaaq|custody|consumer|defective|accident|negligence|defamation|assault|theft|murder|dacoity|drug|fir|search\s+warrant|warrant|privacy\s+of\s+home|enter\w*\s+(?:my|our|the|a)?\s*(?:house|home)|raid\w*|bail|zamanat|pre[- ]?arrest|489[- ]?f|article\s+\d+|constitution|traffic\s+challan|e[- ]?challan|bisp|8171|kafaa?lat|ehsaas|benazir\s+income\s+support)\b/i;
+const CIVIC_DISPUTE_URDU_RE = /ایف\s*آئی\s*آر|پولیس|تھانہ|قبضہ|پلاٹ|زمین|جائیداد|وراثت|کرایہ|تنخواہ|بینک|چیک|طلاق|خلع|نفقہ|خرچہ|شوہر|گرفتاری|ملازم|ڈپازٹ|مکان|مالک|وارنٹ|تلاشی|ضمانت|آئین|آرٹیکل|بی\s*آئی\s*ایس\s*پی|کفالت|8171/;
 
 /**
  * One civic decision for every answer route: `{via:'none'}` when the question is

@@ -22,7 +22,7 @@ const norm = (s) => String(s || '')
   .replace(/کرایہ ?دار/g, 'kirayedar')
   // …and fold the Roman spellings to the canonical party token, because "kiraye"
   // (the oblique of kiraya, used in "kiraye ki raqam") sits inside "kirayedar".
-  .replace(/\b(?:kirayedar|kirayedaar|kiraayedar|qirayedar|kiryedar|kiraywar)\b/g, 'tenant')
+  .replace(/\b(?:kirayedar|kirayedaar|kiraayedar|kiraaydaar|kiraydaar|kiraydar|kiraya\s*daar|kiraya\s*dar|qirayedar|qiraydaar|kiryedar|kiraywar)\b/gi, 'tenant')
   .replace(/\s+/g, ' ')
   .trim()
   .toLowerCase();
@@ -37,13 +37,14 @@ const PARTY = {
   employee: ['employee', 'naukar', 'worker', 'staff', 'ملازم', 'کارکن'],
   university: ['university', 'college', 'institute', 'school', 'hostel', 'یونیورسٹی', 'کالج', 'ہاسٹل'],
   student: ['student', 'talib ilm', 'shakirt', 'طالب علم', 'طالب', 'طالبہ'],
+  teacher: ['teacher', 'professor', 'lecturer', 'instructor', 'ustad', 'استاد', 'ٹیچر', 'پروفیسر'],
   borrower: ['dost', 'yaar', 'chanedaar', 'relative', 'borrower', 'دوست', 'قرضدار'],
 };
 
 const OBJECT = {
   rent: ['rent', 'kiraya', 'kiraye', 'qiraya', 'qiraye', 'کرایہ', 'ماہوارہ', 'monthly rent'],
   deposit: ['deposit', 'security', 'advance', 'bedles', 'zamanat', 'ایڈوانس', 'سیکورٹی', 'سیکیورٹی', 'ضمانت', 'ڈپازٹ'],
-  salary: ['salary', 'tankhwah', 'تنخواہ', 'مزدوری', 'wages'],
+  salary: ['salary', 'tankhwah', 'tankhwa', 'tankha', 'تنخواہ', 'مزدوری', 'wages'],
   fees: ['fee', 'fees', 'tuition', 'فیس', 'زلف'],
   loan: ['udhaar', 'udhar', 'qarz', 'loan', 'قرض', 'ادھار', 'borrow'],
   damage: ['damage', 'nuqsan', 'kharab', 'toot', 'tod di', 'نقصان', 'خراب'],
@@ -64,27 +65,46 @@ const PROPERTY_PURCHASE = /\b(?:house|ghar|flat|apartment|plot|property|construc
 
 /** "the money did not move" — stated in Roman Urdu, Urdu script or English. */
 const WITHHELD = [
-  'nahi de', 'nahin de', 'nh de', 'na de', 'ni de', 'dena nahi', 'de nahi', 'deta nahi', 'deti nahi',
-  'nahi di', 'nh di', 'nahi dia', 'nahi diya', 'na di', 'nh dia',
-  'nahi derha', 'nh derha', 'nahi de raha', 'nh de raha', 'nahi de rahi', 'nh de rahi',
-  'nahi kara', 'nh kara', 'nahi kar raha', 'nahi kar rahi', 'nh kar raha', 'کر رہا', 'نہیں دے', 'نہیں دیتا',
-  'refuse', 'refused', 'inkar', 'inakar', 'deny', 'denies', 'hold kar', 'roke', 'rok raha',
-  'nahi mil', 'mil nahi', 'nahi mili', 'nahi mila', 'baqi', 'baki', 'unpaid', 'not pay', 'not paid', 'نہیں دی',
-  'واپس نہیں', 'نہیں واپس', 'نہیں کیا', 'نہیں کر رہا', 'نہیں کر رہی', 'دینے سے انکار', 'انکار کر',
+  'nahi de', 'nahin de', 'nh de', 'nhi de', 'na de', 'ni de', 'dena nahi', 'de nahi', 'deta nahi', 'deti nahi',
+  'nahi di', 'nh di', 'nhi di', 'nahi dia', 'nhi dia', 'nahi diya', 'nhi diya', 'na di', 'nh dia',
+  'nahi derha', 'nh derha', 'nhi derha', 'nahi de raha', 'nh de raha', 'nhi de raha', 'nhi de rha', 'nahi de rha',
+  'nahi de rahi', 'nh de rahi', 'nhi de rahi', 'nhi de rhi', 'nahi de rhi',
+  'nahi kara', 'nh kara', 'nhi kara', 'nahi kar raha', 'nahi kar rahi', 'nh kar raha', 'nhi kar raha', 'nhi kr rha', 'nhi kar rha', 'nhi kr rhi', 'nhi kar rhi',
+  'کر رہا', 'نہیں دے', 'نہیں دیتا',
+  'refuse', 'refused', 'refusing', 'inkar', 'inakar', 'inkaar', 'deny', 'denies', 'hold kar', 'roke', 'rok raha',
+  'nahi mil', 'nhi mil', 'mil nahi', 'nahi mili', 'nhi mili', 'nahi mila', 'nhi mila', 'baqi', 'baki',
+  'unpaid', 'not pay', 'not paid', 'not returning', 'won t return', 'will not return',
+  'نہیں دی', 'واپس نہیں', 'نہیں واپس', 'نہیں کیا', 'نہیں کر رہا', 'نہیں کر رہی', 'دینے سے انکار', 'انکار کر',
 ];
+/** English retention verbs that signal withholding ONLY when paired with a financial object or money word. */
+const HELD_BACK_RE = /\b(?:is|are|was|were|been)?\s*(?:keeping|kept|holding|withholding|withheld)\b/i;
 const RETURNED = ['wapis', 'wapas', 'vaapas', 'wapass', 'return', 'refund', 'لौٹ', 'واپس', 'لوٹ'];
 const MONEY_WORDS = ['paisa', 'paise', 'paison', 'raqam', 'rukam', 'amount', 'money', 'cash', 'پیسہ', 'پیسے', 'رقم'];
 
 const VERB = {
   evict: ['khali', 'khaali', 'khala', 'nikal', 'evict', 'vacat', 'خالی', 'نکال'],
   suspend: ['suspend', 'suspension', 'معطل', 'تعلیق'],
-  notice: ['notice', 'ایذار', 'نوٹس', 'legal notice'],
   damage: ['damaged', 'damage', 'kar diya', 'kar di', 'kr diya', 'pohancha', 'broke', 'destroy',
     'کر دیا', 'کردیا', 'پہنچا', 'کر دے'],
   letter: ['sarkari khat', 'official letter', 'department ka letter', 'letter samajh', 'samajh nahi', 'samaj nahi', 'not understanding', 'سمجھ نہیں', 'سرکاری خط'],
 };
+const FORCED_EVICT_RE = /\b(?:kick(?:ing|ed)?|throw(?:ing|n)?|forc(?:e|ing|ed)|turn(?:ing|ed)?|push(?:ing|ed)?)\s+(?:me|us|my\s+family|the\s+tenant|tenant|tenants)?\s*out\b|\b(?:asking|telling|forcing)\s+(?:me|us)\s+to\s+(?:vacate|leave)\b|\b(?:ghar|makaan?|flat)\s+se\s+nikal/i;
+const TENANT_REFUSING_LEAVE_RE = /\btenant\b[^.]{0,45}\b(?:not\s+vacat\w*|refus\w*\s+to\s+(?:vacate|leave)|won\s*t\s+(?:vacate|leave)|will\s+not\s+(?:vacate|leave)|not\s+leaving|khali\s+(?:nahi|nhi|na)\b|nahi\s+khali|nhi\s+khali)\b/i;
+const TENANT_STAY_VERB_RE = /\b(?:not\s+leaving|refus\w*\s+to\s+leave|won\s*t\s+leave|will\s+not\s+leave)\b/i;
+/** Explicit receipt/service of a legal notice — never fires on "without notice", "bina notice", "never signed a notice", or "notice period". */
+const NOTICE_RECEIVED_RE = /\b(?:received|got|served(?:\s+with)?|sent\s+(?:me|us)|has\s+sent|mila|mili|aaya|aya|bheja|bheji|aa\s+gaya|aagaya)\b[^.]{0,40}\b(?:legal\s+|eviction\s+|termination\s+|demand\s+)?notice\b|\b(?:legal\s+|eviction\s+|termination\s+|demand\s+)?notice\b[^.]{0,35}\b(?:received|got|served|serve(?:\s+hua|\s+hui)?|mila|mili|aaya|aya|bheja|bheji|reply|respond|jawab)\b|(?:قانونی\s*)?نوٹس\s*(?:ملا|آیا|موصول|بھیجا)/i;
+const NOTICE_ABSENCE_ONLY_RE = /\b(?:without|no|never\s+(?:signed|gave|given|served|received)|bina|baghair|bagair)\s+(?:any\s+|a\s+|prior\s+|written\s+)?(?:show[- ]?cause\s+|legal\s+)?notice\b|\bnotice\s+period\b|\bshow[- ]?cause\s+notice\b/i;
 
-const PLACE = /\b(pakistan|punjab|sindh|balochistan|khyber pakhtunkhwa|kpk|islamabad|ict|hyderabad|karachi|lahore|multan|rawalpindi|faisalabad|gujranwala|sargodha|sukkur|larkana|abbottabad|peshawar|quetta|zhob|mardan|bahawalpur|khairpur|navabshah|mirpur|kotli|bagh|sudhanoti|gilgit|baltistan|azad kashmir)\b/i;
+const PLACE = /\b(pakistan|punjab|sindh|balochistan|khyber pakhtunkhwa|kpk|islamabad|ict|hyderabad|karachi|lahore|multan|rawalpindi|faisalabad|gujranwala|sargodha|sukkur|larkana|abbottabad|peshawar|quetta|zhob|mardan|bahawalpur|khairpur|navabshah|mirpur|kotli|bagh|sudhanoti|gilgit|baltistan|azad kashmir|muzaffarabad)\b/i;
+const EXPLICIT_CITY_RE = /\b(islamabad|hyderabad|karachi|lahore|multan|rawalpindi|faisalabad|gujranwala|sargodha|sukkur|larkana|abbottabad|peshawar|quetta|zhob|mardan|bahawalpur|khairpur|navabshah|mirpur|kotli|bagh|sudhanoti|gilgit|muzaffarabad)\b/i;
+
+function withExplicitCity(phrase, text) {
+  if (!phrase) return phrase;
+  const m = EXPLICIT_CITY_RE.exec(String(text || ''));
+  if (!m) return phrase;
+  const city = m[1].toLowerCase();
+  return phrase.toLowerCase().includes(city) ? phrase : `${phrase} ${city}`;
+}
 
 const SITUATION_SLOTS = {
   rent_arrears: { object: 'rent', payer: 'tenant', payee: 'landlord', label: { en: 'the tenant is not paying you rent', roman: 'tenant aap ko kiraya nahi de raha', ur: 'کرایہ دار آپ کو کرایہ نہیں دے رہا' } },
@@ -95,7 +115,12 @@ const SITUATION_SLOTS = {
   property_damage: { object: 'damage', payer: 'tenant', payee: 'landlord', label: { en: 'rented property was damaged', roman: 'kiraye ki property nuqsan pohanchaya gaya', ur: 'کرائے کی جائیداد کو نقصان پہنچایا گیا' } },
   defective_product: { object: 'product', payer: 'seller', payee: 'buyer', label: { en: 'a shop or company sold you something defective and will not refund or replace it', roman: 'kisi ne aap ko kharab saman becha aur paisa wapas ya tabdeeli nahi kar raha', ur: 'کسی دکان یا کمپنی نے آپ کو خراب سامان بیچا اور پیسے واپس یا تبدیلی نہیں کر رہا' } },
   forced_eviction: { object: null, payer: 'landlord', payee: 'tenant', label: { en: 'the landlord is forcing you to vacate', roman: 'landlord aap ko ghar khali karne par majboor kar raha hai', ur: 'مالک مکان آپ کو گھر خالی کرنے پر مجبور کر رہا ہے' } },
+  tenant_not_vacating: { object: null, payer: 'tenant', payee: 'landlord', label: { en: 'your tenant is refusing to vacate the property', roman: 'aap ka kirayedar ghar khali nahi kar raha', ur: 'آپ کا کرایہ دار مکان خالی نہیں کر رہا' } },
   unfair_suspension: { object: null, payer: 'institution', payee: 'student', label: { en: 'a suspension order', roman: 'taliq (suspension) ka order', ur: 'معطلی (suspension) کا حکم' } },
+  academic_grievance: { object: null, payer: 'institution', payee: 'student', label: { en: 'an academic marking, failing, or teacher grievance', roman: 'teacher ya examination marking / fail karne ka grievance', ur: 'استاد یا امتحانی مارکنگ / فیل کرنے کی شکایت' } },
+  school_academic_grievance: { object: null, payer: 'institution', payee: 'student', label: { en: 'a school-level teacher or marking complaint', roman: 'school ke teacher ya marking ki shikayat', ur: 'اسکول کے استاد یا مارکنگ کی شکایت' } },
+  school_college_grievance: { object: null, payer: 'institution', payee: 'student', label: { en: 'a school or college / BISE examination complaint', roman: 'school ya college / BISE exam ka mamla', ur: 'اسکول یا کالج / بورڈ امتحان کا معاملہ' } },
+  university_grievance: { object: null, payer: 'institution', payee: 'student', label: { en: 'a public or private university examination or grievance matter', roman: 'public ya private university ka exam ya grievance mamla', ur: 'سرکاری یا نجی یونیورسٹی کا امتحانی یا شکایت کا معاملہ' } },
   legal_notice_received: { object: null, payer: null, payee: null, label: { en: 'a legal notice you received', roman: 'aap ko mila qanooni notice', ur: 'آپ کو ملنے والا قانونی نوٹس' } },
   official_letter_unclear: { object: null, payer: null, payee: null, label: { en: 'an official letter you want explained', roman: 'sarkari khat jiska matlab chahiye', ur: 'سرکاری خط جس کا مطلب چاہیے' } },
 };
@@ -112,6 +137,8 @@ const RETRIEVAL_PHRASE = {
   forced_eviction: 'landlord asking tenant to vacate forced eviction notice rent tribunal',
   tenant_not_vacating: 'landlord eviction petition tenant refusing to vacate notice to quit Rent Controller Rent Tribunal rent act procedure',
   unfair_suspension: 'suspension of student or employee inquiry procedure rules',
+  academic_grievance: 'university examination rules rechecking re-evaluation student grievance redressal grading dispute appeal Controller of Examinations',
+  school_academic_grievance: 'student examination rights school BISE board rechecking appeal grievance',
   legal_notice_received: 'legal notice received how to reply within notice period',
   official_letter_unclear: 'understanding an official government letter or notice',
 };
@@ -142,9 +169,16 @@ export function resolveEverydayIntent(userQuery, priorUserText = '', priorAssist
   const priorAssistant = norm(priorAssistantText);
   const all = `${q} ${priorUser}`;
 
-  const parties = partiesIn(all);
+  const rawParties = partiesIn(all);
   const objects = objectsIn(q);
-  const askedClarification = /(kis cheez ke hain|what is the money for|ya \u06a9\u06cc|kiraya, security)/i.test(priorAssistant)
+  // In Roman Urdu, "malik" paired with salary/tankhwa (and no house/rent cue)
+  // means employer/boss, not landlord. Bare "malik" alone stays landlord/ambiguous.
+  const parties = (objects.includes('salary') && rawParties.includes('landlord')
+    && !/\b(landlord|makaan\s+malik|maqan\s+malik|house\s+owner|property\s+owner|rent|kiraya|kiraye)\b/i.test(all)
+    && !/مکان\s*مالک/.test(all))
+    ? [...new Set(rawParties.map(p => (p === 'landlord' ? 'employer' : p)))]
+    : rawParties;
+  const askedClarification = /(kis cheez ke hain|what is the money for|ya \u06a9\u06cc|kiraya, security|school, college ya university|school, college, or university)/i.test(priorAssistant)
     || has(priorAssistant, RETURNED) && has(priorAssistant, WITHHELD);
 
   const base = {
@@ -152,6 +186,61 @@ export function resolveEverydayIntent(userQuery, priorUserText = '', priorAssist
     cityGiven: PLACE.test(all), amountGiven: /\d|teen|tin|do\b|ek mahina|char|panch|six|month|mahina/.test(all),
     retrievalQuery: null,
   };
+  const resolveWith = (situation, phrase = RETRIEVAL_PHRASE[situation]) => ({
+    ...base,
+    situation,
+    retrievalQuery: withExplicitCity(phrase, q),
+  });
+
+  // Education / academic marking / deliberate failing / teacher misconduct
+  // grievance detection (checked before money/notice branches so words like
+  // "without notice" on a withheld result or "nahi de raha" on marks never
+  // fall into rent/deposit/loan disambiguation). Harassment remains handled by
+  // OFFENCE_CONTEXT / harassment pipelines.
+  const EDU_ACTOR_RE = /\b(?:teacher\w*|professor\w*|lecturer\w*|instructor\w*|ustad|universit(?:y|ies)|colleges?|schools?|students?|hec|bise|examiner\w*|faculty)\b|(?:استاد|ٹیچر|پروفیسر|یونیورسٹی|کالج|اسکول|طالب\s*علم)/i;
+  const EDU_GRIEVANCE_RE = /\b(?:fail(?:ing|ed|s)?|unfair\s+(?:mark\w*|grad\w*|fail\w*|check\w*|evaluat\w*)|recheck\w*|re[\s-]?evaluat\w*|mark(?:s|ing)|grad(?:e|es|ing)|result\s+(?:withh(?:e|o)ld|rok\w*|stop\w*|delay\w*)|(?:withh(?:e|o)ld|rok\w*)\s+(?:my\s+|the\s+)?(?:semester\s+|exam\s+)?result|personal\s+(?:grudge|dushmani|bias|revenge|retaliat\w*)|dushmani|guss[ae]|jaan\s*boojh|jan\s*bujh|deliberat\w*\s+fail\w*|discriminat\w*|academic\s+misconduct)\b|(?:فیل|نمبر|مارکنگ|نتیجہ\s*روک|ری\s*چیکنگ|جان\s*بوجھ|ذاتی\s*دشمنی)/i;
+  const HARASSMENT_CUE_RE = /\b(?:harass\w*|molest\w*|stalk\w*|sexual|blackmail\w*|extort\w*|threat\w*)\b|(?:ہراس|ہراسانی|بلیک\s*میل|دھمکی)/i;
+  if (EDU_ACTOR_RE.test(all) && EDU_GRIEVANCE_RE.test(all) && !HARASSMENT_CUE_RE.test(q) && !objects.includes('fees') && !objects.includes('salary')) {
+    const isUniversity = /\b(?:universit(?:y|ies)|professor\w*|lecturer\w*|hec|semester|cgpa|gpa|undergraduate|postgraduate|mphil|phd|bs\b|ms\b|syndicate|vice[\s-]?chancellor|controller\s+of\s+examinations)\b|یونیورسٹی|جامعہ/i.test(all);
+    const isSchool = /\b(?:schools?|primary\s+school|high\s+school|matric|class\s+[1-9]|grade\s+[1-9]|my\s+child|mera\s+bacha|meri\s+bachi)\b|اسکول/i.test(all);
+    const isCollege = /\b(?:colleges?|intermediate|fsc|fa\b|ics|hssc|bise|board\s+exam)\b|کالج/i.test(all);
+    const institutionLevel = isUniversity ? 'university' : (isSchool ? 'school' : (isCollege ? 'college' : null));
+    const sector = /\bprivate\b/i.test(all) ? 'private' : (/\b(?:public|government|govt|sarkari)\b/i.test(all) ? 'public' : null);
+    const issueType = /\b(?:withh(?:e|o)ld|rok\w*)\b[^.]{0,30}\bresult\b|\bresult\b[^.]{0,30}\b(?:withh(?:e|o)ld|rok\w*)\b/i.test(all)
+      ? 'result_withheld'
+      : (/\b(?:recheck\w*|re[\s-]?evaluat\w*)\b/i.test(all) && !/\b(?:dushmani|guss[ae]|grudge|discriminat\w*|retaliat\w*|deliberat\w*|jaan\s*boojh|jan\s*bujh|unfair\w*\s+fail)\b/i.test(all))
+        ? 'rechecking'
+        : (/\b(?:dushmani|guss[ae]|grudge|discriminat\w*|retaliat\w*|bias|deliberat\w*|jaan\s*boojh|jan\s*bujh)\b/i.test(all)
+          ? 'retaliation_discrimination'
+          : 'unfair_marking');
+    const eduMeta = { institutionLevel, sector, issueType };
+    if (!institutionLevel) {
+      return {
+        ...base,
+        ambiguous: true,
+        unknownObject: false,
+        candidates: ['school_college_grievance', 'university_grievance'],
+        situation: null,
+        educationGrievance: eduMeta,
+        retrievalQuery: withExplicitCity(RETRIEVAL_PHRASE.academic_grievance, q),
+      };
+    }
+    if (institutionLevel === 'school') {
+      return {
+        ...resolveWith('school_academic_grievance', RETRIEVAL_PHRASE.school_academic_grievance),
+        educationGrievance: eduMeta,
+      };
+    }
+    const phrase = issueType === 'result_withheld'
+      ? 'university examination result withheld show-cause notice due process disciplinary proceedings appeal grievance redressal Controller of Examinations'
+      : (issueType === 'rechecking'
+        ? 'university examination rules rechecking re-evaluation answer scripts marks Controller of Examinations'
+        : 'university examination grievance redressal appeal unfair marking grading dispute rechecking re-evaluation Controller of Examinations Dean Vice-Chancellor');
+    return {
+      ...resolveWith('academic_grievance', phrase),
+      educationGrievance: eduMeta,
+    };
+  }
 
   // A demand for money made as a threat is a cyber offence, not a rent, salary
   // or loan dispute. "Mujhe blackmail kar raha hai, paise maang raha hai" was
@@ -160,6 +249,16 @@ export function resolveEverydayIntent(userQuery, priorUserText = '', priorAssist
   // while the blackmail records never got a chance to answer.
   const OFFENCE_CONTEXT = /\b(?:blackmail\w*|extort\w*|threat\w*|harass\w*|stalk\w*|intimidat\w*|impersonat\w*|tasveer\w*|tasvir\w*|private\s+(?:photo|picture|image|video)s?|intimate\s+(?:photo|picture|image|video)s?)\b|(?:بلیک\s*میل|دھمکی|ہراسانی|تصاویر|بے\s*اجازت)/i;
   if (OFFENCE_CONTEXT.test(q)) return base;
+
+  // Family maintenance / matrimonial disputes belong to Family Law, never the
+  // rent/deposit/loan money disambiguator ("Shohar kharcha nahi deta").
+  const FAMILY_CONTEXT = /\b(?:shohar|shauhar|husband|biwi|wife|kharcha|nafaqa|nafqa|maintenance|khula|talaq|talaaq|divorce|custody|hizanat|dowry|jahez)\b|(?:شوہر|بیوی|خرچہ|نفقہ|خلع|طلاق|حضانت)/i;
+  if (FAMILY_CONTEXT.test(q)) return base;
+
+  // Police/FIR/challan complaints without a financial dispute object belong to
+  // criminal/traffic pipelines, not the everyday money disambiguator.
+  const POLICE_CONTEXT = /\b(?:police|fir|thana|thane|sho|challan)\b|(?:پولیس|ایف\s*آئی\s*آر|تھانہ)/i;
+  if (POLICE_CONTEXT.test(q) && !objects.length) return base;
 
   // A disputed bank transaction names its own institution, so the direction of an
   // everyday money complaint is already decided: the bank/ATM holds the money, not
@@ -175,36 +274,56 @@ export function resolveEverydayIntent(userQuery, priorUserText = '', priorAssist
   // object alone carries the direction, so it must not be re-asked.
   if (objects.length === 1 && wordCount(q) <= 5 && askedClarification) {
     const s = SITUATION_BY_OBJECT[objects[0]];
-    if (s) return { ...base, situation: s, retrievalQuery: RETRIEVAL_PHRASE[s] };
+    if (s) return resolveWith(s);
   }
 
   // A tenant who will not leave is the LANDLORD's problem, not an eviction
-  // threat against the citizen. "Mera kirayedar ghar khali nahi kar raha" also
-  // contains "nahi … raha", which the money-complaint vocabulary reads as a
+  // threat against the citizen. "Mera kiraydaar ghar khali nhi kr rha" also
+  // contains "nhi … rha", which the money-complaint vocabulary reads as a
   // refusal to pay, so this must be settled before that branch runs. Who
-  // possesses the other party decides the direction.
+  // possesses the other party (or names the tenant refusing to vacate) decides
+  // the direction. When unpaid rent is ALSO stated, preserve rent arrears in
+  // retrievalQuery so neither fact is discarded.
   // ASCII alternatives use \b; the Urdu-script ones cannot, because JS treats
   // those letters as non-word characters and a leading \b would never match.
-  const ownsTenant = /\b(?:my|mera|meri|apna|apni)\s+(?:tenant|renter|kirayedar|kirayadar)\b/i.test(q)
+  const ownsTenant = /\b(?:my|mera|meri|mere|mery|apna|apni|hamara)\s+(?:tenant|renter)\b/i.test(q)
     || /(?:میرا|میری|میرے|اپنا|اپنی)\s*(?:tenant|کرایہ\s*دار)/.test(q);
-  if (ownsTenant && has(q, VERB.evict)) {
-    return { ...base, situation: 'tenant_not_vacating', retrievalQuery: RETRIEVAL_PHRASE.tenant_not_vacating };
+  const tenantRefusingVacate = (ownsTenant && (has(q, VERB.evict) || TENANT_STAY_VERB_RE.test(q)))
+    || (TENANT_REFUSING_LEAVE_RE.test(q) && !FORCED_EVICT_RE.test(q));
+  if (tenantRefusingVacate) {
+    const phrase = objects.includes('rent')
+      ? 'landlord eviction petition tenant not paying rent arrears refusing to vacate notice to quit Rent Controller Rent Tribunal rent act procedure'
+      : RETRIEVAL_PHRASE.tenant_not_vacating;
+    return resolveWith('tenant_not_vacating', phrase);
   }
+
+  // Explicit receipt of a legal notice (checked before absence phrases so a
+  // query mentioning BOTH a received notice and an alleged insufficient notice
+  // period still preserves the received-notice fact without judging validity).
+  const receivedNotice = NOTICE_RECEIVED_RE.test(q);
+  const noticeAbsenceOnly = !receivedNotice && NOTICE_ABSENCE_ONLY_RE.test(q);
 
   const withheld = has(q, WITHHELD);
   const returned = has(q, RETURNED);
   const moneyWord = has(q, MONEY_WORDS);
-  const isMoneyComplaint = withheld || (returned && (moneyWord || objects.length > 0 || parties.length > 0))
+  const hasFinancialObject = objects.some(o => o !== 'product' && o !== 'damage');
+  const heldBack = HELD_BACK_RE.test(q) && (hasFinancialObject || moneyWord);
+  const hasMoneyOrFinanceParty = moneyWord || objects.length > 0
+    || parties.includes('tenant') || parties.includes('landlord') || parties.includes('borrower');
+  const isMoneyComplaint = (withheld && hasMoneyOrFinanceParty)
+    || heldBack
+    || (returned && hasMoneyOrFinanceParty)
     || (moneyWord && objects.length > 0);
 
   if (!isMoneyComplaint) {
     // Non-money everyday situations.
-    if (has(q, VERB.evict)) return { ...base, situation: 'forced_eviction', retrievalQuery: RETRIEVAL_PHRASE.forced_eviction };
-    if (has(q, VERB.suspend)) return { ...base, situation: 'unfair_suspension', retrievalQuery: RETRIEVAL_PHRASE.unfair_suspension };
-    if (has(q, VERB.letter)) return { ...base, situation: 'official_letter_unclear', retrievalQuery: RETRIEVAL_PHRASE.official_letter_unclear };
-    if (has(q, VERB.notice)) return { ...base, situation: 'legal_notice_received', retrievalQuery: RETRIEVAL_PHRASE.legal_notice_received };
+    if (receivedNotice) return resolveWith('legal_notice_received');
+    if (FORCED_EVICT_RE.test(q) || has(q, VERB.evict)) return resolveWith('forced_eviction');
+    if (has(q, VERB.suspend)) return resolveWith('unfair_suspension');
+    if (has(q, VERB.letter)) return resolveWith('official_letter_unclear');
+    if (noticeAbsenceOnly) return base;
     if (objects.includes('damage') && has(q, VERB.damage)) {
-      return { ...base, situation: 'property_damage', retrievalQuery: RETRIEVAL_PHRASE.property_damage };
+      return resolveWith('property_damage');
     }
     // A bare party noun is not a dispute. "tenant" alone is as likely to mean the
     // landlord is holding the deposit as the tenant is withholding rent, so it reports
@@ -223,24 +342,24 @@ export function resolveEverydayIntent(userQuery, priorUserText = '', priorAssist
   const ownerSide = parties.includes('landlord') || parties.includes('employer');
 
   // Salary and fees name their own payer, so they are never direction-ambiguous.
-  if (objects.includes('salary')) return { ...base, situation: 'salary_unpaid', retrievalQuery: RETRIEVAL_PHRASE.salary_unpaid };
-  if (objects.includes('fees') && (returned || withheld)) return { ...base, situation: 'fee_refund', retrievalQuery: RETRIEVAL_PHRASE.fee_refund };
+  if (objects.includes('salary')) return resolveWith('salary_unpaid');
+  if (objects.includes('fees') && (returned || withheld || heldBack)) return resolveWith('fee_refund');
   // A shop taken on rent is a tenancy matter, not a consumer one: the goods reading
   // is only taken when nothing in the question links them to a rent relationship.
   if (objects.includes('product') && !objects.includes('rent')
     && !parties.includes('tenant') && !parties.includes('landlord')
     && !PROPERTY_PURCHASE.test(q)) {
-    return { ...base, situation: 'defective_product', retrievalQuery: RETRIEVAL_PHRASE.defective_product };
+    return resolveWith('defective_product');
   }
-  if (objects.includes('deposit')) return { ...base, situation: 'deposit_return', retrievalQuery: RETRIEVAL_PHRASE.deposit_return };
-  if (objects.includes('loan')) return { ...base, situation: 'loan_return', retrievalQuery: RETRIEVAL_PHRASE.loan_return };
+  if (objects.includes('deposit')) return resolveWith('deposit_return');
+  if (objects.includes('loan')) return resolveWith('loan_return');
   // Rent is arrears only while it is unpaid. "malik kiraye ki raqam wapas nahi de
   // raha" names rent but asks for money back, so the holding party decides: rent
   // being RETURNED to the citizen is advance in the owner's hands, not arrears.
   if (objects.includes('rent') && returned && !tenantSide && ownerSide) {
-    return { ...base, situation: 'deposit_return', retrievalQuery: RETRIEVAL_PHRASE.deposit_return };
+    return resolveWith('deposit_return');
   }
-  if (objects.includes('rent')) return { ...base, situation: 'rent_arrears', retrievalQuery: RETRIEVAL_PHRASE.rent_arrears };
+  if (objects.includes('rent')) return resolveWith('rent_arrears');
 
   // No object named: the party is what types the money, and a bare refusal is not a
   // party. Nothing here may answer for a fact the citizen did not state.
@@ -249,13 +368,13 @@ export function resolveEverydayIntent(userQuery, priorUserText = '', priorAssist
   let unknownObject = false;
   if (tenantSide || landlordSide) candidates.push('rent_arrears', 'deposit_return');
   else if (parties.includes('borrower')) {
-    return { ...base, situation: 'loan_return', retrievalQuery: RETRIEVAL_PHRASE.loan_return };
+    return resolveWith('loan_return');
   } else {
     candidates.push('loan_return', 'deposit_return', 'rent_arrears');
     unknownObject = true;
   }
-  if (returned && !withheld && tenantSide) return { ...base, situation: 'deposit_return', retrievalQuery: RETRIEVAL_PHRASE.deposit_return };
-  if (withheld && !returned && tenantSide) return { ...base, situation: 'rent_arrears', retrievalQuery: RETRIEVAL_PHRASE.rent_arrears };
+  if (returned && !withheld && tenantSide) return resolveWith('deposit_return');
+  if (withheld && !returned && tenantSide && !/\btenant\s+ko\b/i.test(q)) return resolveWith('rent_arrears');
   return { ...base, ambiguous: true, unknownObject, candidates, situation: null };
 }
 
@@ -267,6 +386,15 @@ export function everydayClarification(resolved, activeLang = 'en') {
   if (!resolved || !resolved.ambiguous || resolved.candidates.length < 2) return null;
   const roman = activeLang === 'roman_urdu';
   const urdu = activeLang === 'ur';
+  if (resolved.educationGrievance && !resolved.educationGrievance.institutionLevel) {
+    if (urdu) {
+      return 'میں آپ کا معاملہ سمجھ گیا: آپ استاد کی جانب سے جان بوجھ کر فیل کرنے یا غیر منصفانہ مارکنگ کے بارے میں پوچھ رہے ہیں۔ درست شکایت کا فورم اور طریقۂ کار تعلیمی ادارے کی سطح کے مطابق مختلف ہوتا ہے (اسکول، کالج/بورڈ امتحان، یا سرکاری/نجی یونیورسٹی)، اس لیے میں اندازے سے کوئی قانون یا مدت نہیں بتاؤں گا۔\n\nبراہِ کرم صرف یہ وضاحت کر دیں:\n1. کیا یہ معاملہ **اسکول**، **کالج / بورڈ امتحان (BISE)**، یا **یونیورسٹی** (سرکاری یا نجی) کا ہے؟\n2. کیا یہ کلاس/اندرونی امتحان کی مارکنگ (ری چیکنگ/ری ایویلیوایشن) کا معاملہ ہے یا استاد کی ذاتی رنجش/امتیازی سلوک کی باقاعدہ شکایت ہے؟\n3. آپ کس شہر یا صوبے میں ہیں؟\n\nیہ بتانے کے بعد میں آپ کے ادارے کے مطابق درست دستیاب ریکارڈ اور عملی راستہ بتا دوں گا۔';
+    }
+    if (roman) {
+      return 'Main aap ka masla samajh gaya: aap teacher ki taraf se jaan-boojh kar ya gusse mein fail karne aur unfair marking ke baare mein pooch rahe hain. Sahi shikayat ka forum aur tareeqa-e-kar institution ke level ke mutabiq alag hota hai (**school**, **college / BISE board exam**, ya **public / private university**), is liye main andaaze se koi qanoon, deadline ya HEC rule nahi bataunga.\n\nBaraye meharbani pehle yeh wazahat kar dein:\n1. Yeh mamla **school**, **college / board exam (BISE)**, ya **university** (public ya private) ka hai?\n2. Kya aap ko paper **rechecking / re-evaluation** karwani hai ya teacher ki zaati ranjish / bias / discrimination par formal grievance darj karwani hai?\n3. Aap kis shehar ya province mein hain?\n\nYeh batane ke baad main aap ke institution ke hisaab se verified records aur sahi agla qadam bata doonga.';
+    }
+    return 'I understand your concern is about a teacher deliberately failing a student or giving unfair marks out of anger or personal grudge. The proper complaint channel and rules differ substantially by institution type (**school**, **college / BISE board exam**, or **public vs. private university**), so I will not guess a statute, deadline, or HEC regulation without knowing your institution level.\n\nPlease clarify:\n1. Is this at a **school**, **college / board exam (BISE)**, or **university** (and is it public or private)?\n2. Are you seeking **paper rechecking / re-evaluation**, or filing a formal grievance for alleged personal retaliation or discrimination?\n3. Which city or province is the institution in?\n\nOnce you share this, I will provide the applicable verified guidance and next steps for your institution type.';
+  }
   const out = [];
   // The either-or lead names the two directions ONE known party can mean. When the
   // money itself is untyped there is no pair to choose between — reciting every

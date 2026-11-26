@@ -6,6 +6,7 @@ import { expandSearchText } from './legalGlossary.js';
 import { findProvisionRefs } from './provisionRef.js';
 import { detectWrittenLanguage, registerRomanGlossary } from './languageDetect.js';
 import { isSelfReferentialAuthority } from './corpusMetadata.js';
+import { CITY_PROVINCE } from './corpusScope.js';
 
 // P23 cloud readiness: anchor the index path to this file's directory so
 // retrieval works from any working directory.
@@ -74,8 +75,31 @@ export const DOMAIN_DOCS = {
       immigration: ['immigration_laws', 'foreigner_entry_stay_registration', 'foreigner_residence_work_study'],
       offices: ['public_offices', 'expanded_institutions'],
       competition: ['competition_act_2010'],
+      traffic: ['traffic_laws'],
       education: ['sindh_higher_education_laws', 'gcuh_institutional_rules', 'gcuh_admissions_fees_examinations_rules', 'edu_admissions_fees', 'edu_academic_rules', 'edu_anti_harassment', 'edu_discipline_grievance', 'edu_hostel', 'edu_examination', 'edu_scholarships', 'hec_degree_recognition', 'edu_transport_safety', 'edu_student_welfare', 'student_rights', 'education_student_rights', 'sindh_hec_establishment_criteria', 'hec_recognized_campuses_sindh', 'punjab_hed_instruments', 'punjab_hed_notifications', 'kp_qac_notifications', 'baloch_chte_student_information', 'federal_mofept_policies', 'gb_doecgb_nominations', 'hec_disability_policy', 'hec_need_based_scholarship', 'pbm_education_assistance', 'navttc_act_and_candidate_routes', ...HEC_DOCS]
     };
+
+/**
+ * Conservative Pakistani jurisdiction lookup for tenancy retrieval rewrites.
+ * Only explicit province/territory names or unambiguous cities in CITY_PROVINCE
+ * match; unrecognized or ambiguous locations (e.g. Mirpur, Sahiwal) return null
+ * so retrieval stays jurisdiction-neutral instead of defaulting to Punjab.
+ */
+function detectVerifiedTenancyJurisdiction(text) {
+  const q = String(text || '').toLowerCase();
+  if (/\bpunjab\b/.test(q)) return 'Punjab';
+  if (/\bsindh\b/.test(q)) return 'Sindh';
+  if (/\b(?:khyber\s+pakhtunkhwa|kpk|kp)\b/.test(q)) return 'Khyber Pakhtunkhwa';
+  if (/\b(?:islamabad|ict)\b/.test(q)) return 'ICT';
+  if (/\bbalochistan\b/.test(q)) return 'Balochistan';
+  if (/\b(?:azad\s+kashmir|ajk)\b/.test(q)) return 'Azad Kashmir';
+  if (/\b(?:gilgit[- ]?baltistan|gilgit)\b/.test(q)) return 'Gilgit-Baltistan';
+  for (const [city, prov] of Object.entries(CITY_PROVINCE)) {
+    const esc = city.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (new RegExp(`\\b${esc}\\b`, 'i').test(q)) return prov;
+  }
+  return null;
+}
 
 
 // F12: merge persistent local semantic vectors into the in-memory index.
@@ -281,7 +305,11 @@ export class RAGEngine {
     // every target word already occurs in the indexed property records.
     'malkiat': 'ownership property', 'kaghazat': 'documents records', 'kaghaz': 'document record',
     'tabdeel': 'transfer change', 'tabdili': 'change transfer', 'intiqal': 'transfer mutation',
-    'zariye': 'through', 'zariay': 'through', 'zaroori': 'necessary required'
+    'zariye': 'through', 'zariay': 'through', 'zaroori': 'necessary required',
+    // Education / academic grievance Roman Urdu vocabulary.
+    'ustad': 'teacher', 'imtehan': 'examination exam', 'parcha': 'paper exam',
+    'dushmani': 'personal grudge bias', 'gusse': 'anger grudge', 'gussa': 'anger grudge',
+    'rechecking': 'rechecking re-evaluation'
   };
 
   // Urdu script → English query translation dictionary
@@ -685,6 +713,15 @@ export class RAGEngine {
       if (/complaint|department/i.test(normalizedQuery)) civicTerms.push('government department complaint citizen portal ombudsman escalation route');
       rewrittenQuery = civicTerms.length > 0 ? civicTerms.join(' ') : 'civic service workflow who where documents steps fees time appeal source';
     }
+    // Traffic / Motor Vehicles (Motor Vehicle Ordinance, 1965 — provincialized;
+    // must run BEFORE cyber so "traffic challan online" is not hijacked by bare "online").
+    else if ((/\b(traffic\s+(?:challan|ticket|fine|police|violation|offence|offense|law|laws|signal)|e[- ]?challan|motor\s+vehicle\s+ordinance|driving\s+licen[cs]e|learner'?s?\s+permit|vehicle\s+registration|over[- ]?speeding|red\s+light|motorway\s+police|nhmp|route\s+permit|fitness\s+certificate)\b/i.test(normalizedQuery)
+        || /\b(traffic\s+challan|e[- ]?challan)\b/i.test(query))
+      && !/\b(peca|hack\w*|blackmail|cyberstalk|fake\s+profile|fia)\b/i.test(query)
+      && !/\b(fir|section\s+173|crpc|police\s+report\s+challan)\b/i.test(query)) {
+      domain = 'traffic';
+      rewrittenQuery = 'Motor Vehicle Ordinance 1965 traffic offences fines City Traffic Police National Highways Motorway Police provincial Excise licensing';
+    }
     // Cybercrime / PECA (Priority match before general crime, but AFTER the
     // cross-border layer so an abroad-context query is not mis-routed to the
     // domestic labour/criminal/cyber domains). Offline
@@ -920,6 +957,10 @@ export class RAGEngine {
       /\b(rechecking|re.?evaluat|supplementary exam|paper recheck|result recheck)\b/i.test(normalizedQuery) ||
       /\b(expulsion|rustication|debarment from university|debarment from college|debarment from exam\w*)\b/i.test(normalizedQuery) ||
       /\b(professor misconduct|teacher abuse|faculty harass|lecturer harass)\b/i.test(normalizedQuery) ||
+      // Academic marking / deliberate failing / grading bias / teacher grievance
+      // (school, college, or university — including Roman Urdu phrasing).
+      /\b(teacher\w*|professor\w*|lecturer\w*|instructor\w*|ustad|examiner\w*|faculty)\b/i.test(normalizedQuery) && /\b(fail(?:ing|ed|s)?|mark(?:s|ing)|grad(?:e|es|ing)|unfair\w*|grudge|dushmani|guss[ae]|jaan\s*boojh|jan\s*bujh|deliberat\w*|discriminat\w*|bias\w*|retaliat\w*|recheck\w*|re.?evaluat\w*|misconduct|grievance|complaint|appeal|result|exam\w*|paper\w*)\b/i.test(normalizedQuery) ||
+      /\b(school|college|university|student\w*)\b/i.test(normalizedQuery) && /\b(fail(?:ing|ed|s)?|unfair\s+(?:mark\w*|grad\w*|fail\w*)|recheck\w*|re.?evaluat\w*|grading|marking|personal\s+grudge|dushmani|discriminat\w*)\b/i.test(normalizedQuery) ||
       /\b(university appeal|VC appeal|syndicate|academic council|controller of examinations)\b/i.test(normalizedQuery) ||
       /\b(anti.?harassment committee|inquiry committee harassment|focal person harassment)\b/i.test(normalizedQuery) ||
       /\b(exam|result|appeal|fee|fees|challan|admission|hostel|transcript|degree|scholarship|recheck|paper|backlog|CGPA|merit)\b/i.test(normalizedQuery) && /\b(kaise|karna|kare|banwa|banwaye|milega|milegi|chahiye|kahan|darj|kya|apply|karo|batao|bataye|jama)\b/i.test(normalizedQuery) ||
@@ -942,11 +983,12 @@ export class RAGEngine {
       if (/admission|enroll|merit list|provisional/i.test(normalizedQuery)) eduTerms.push('university admission criteria merit list fee structure refund policy provisional admission');
       if (/fee|tuition|refund|concession|waiver|challan/i.test(normalizedQuery)) eduTerms.push('university fee structure refund policy concession waiver HEC fee refund guidelines');
       if (/scholarship|stipend|financial aid|Ehsaas|BISP|Zakat|HEC need|merit scholarship/i.test(normalizedQuery)) eduTerms.push('HEC scholarship need-based merit Ehsaas BISP provincial scholarship university waiver financial aid');
-      if (/exam|paper|result|recheck|re.?evaluat|supplementary|backlog/i.test(normalizedQuery)) eduTerms.push('university examination rules rechecking re-evaluation supplementary exam result gazette Controller of Examinations');
+      if (/exam|paper|result|recheck|re.?evaluat|supplementary|backlog|fail(?:ing|ed|s)?|mark(?:s|ing)|grad(?:e|es|ing)|unfair/i.test(normalizedQuery)) eduTerms.push('university examination rules rechecking re-evaluation supplementary exam result gazette Controller of Examinations student rights examinations');
+      if (/fail(?:ing|ed|s)?|unfair|grudge|dushmani|guss[ae]|discriminat|bias|retaliat|grievance|complaint|teacher|professor/i.test(normalizedQuery)) eduTerms.push('student grievance redressal examination grievance appeal grading dispute Head of Department Dean Vice-Chancellor Syndicate');
       if (/degree|attestation|equivalence|transcript|HEC verify/i.test(normalizedQuery)) eduTerms.push('HEC degree recognition attestation equivalence transcript verification foreign degree');
       if (/hostel|accommodation|warden|mess|allotment/i.test(normalizedQuery)) eduTerms.push('university hostel allotment fees rules cancellation mess security warden provost');
       if (/harass|bully|inquiry committee|focal person/i.test(normalizedQuery)) eduTerms.push('anti-harassment Protection Against Harassment Act 2010 HEC policy Inquiry Committee complaint procedure appeal Ombudsman');
-      if (/disciplinary|expulsion|suspension|show.?cause|ragging|hazing|misconduct/i.test(normalizedQuery)) eduTerms.push('student discipline show-cause notice disciplinary proceedings due process appeal Article 10A fair hearing');
+      if (/disciplinary|expulsion|suspension|show.?cause|ragging|hazing|misconduct/i.test(normalizedQuery) || (/result/i.test(normalizedQuery) && /withh(?:e|o)ld|rok\w*|hearing|notice/i.test(normalizedQuery))) eduTerms.push('student discipline show-cause notice disciplinary proceedings due process appeal Article 10A fair hearing');
       if (/student council|student union|student society|election|organization/i.test(normalizedQuery)) eduTerms.push('student organization society registration election student union Article 17 freedom of association');
       if (/welfare|counselling|disability|health|legal aid/i.test(normalizedQuery)) eduTerms.push('student welfare health services counselling disability accommodation legal aid Article 25A');
       if (/transport|bus|van|safety|accident/i.test(normalizedQuery)) eduTerms.push('university transport safety harassment accident liability Motor Vehicles Ordinance');
@@ -963,6 +1005,16 @@ export class RAGEngine {
       } else {
         rewrittenQuery = 'student rights university education HEC policy Pakistan admission fee exam degree hostel harassment discipline welfare';
       }
+    }
+    // Warrantless police entry / home search — constitutional privacy of home
+    // (Article 14(1), "subject to law"). Note: CrPC Section 165 (warrantless
+    // police search during investigation) is not yet indexed in rag_index.json.
+    else if (/\b(police|officer|constable)\b/i.test(normalizedQuery)
+      && /\b(enter\w*|raid\w*|search\w*|break\w*\s+into|ghus\w*)\b/i.test(normalizedQuery)
+      && /\b(house|home|ghar|premises|privacy)\b/i.test(normalizedQuery)
+      && /\b(warrant|without\s+warrant|search\s+warrant|night|raat|privacy)\b/i.test(normalizedQuery)) {
+      domain = 'rights';
+      rewrittenQuery = 'Constitution Pakistan Article 14 inviolability privacy of home subject to law dignity';
     }
     // Fundamental Rights / Constitution / Student Rights.
     // The bare word "rights"/"haq" occurs in almost every lay legal query, so
@@ -988,7 +1040,7 @@ export class RAGEngine {
         // boilerplate or they outrank the dedicated fundamental-rights corpus.
         const studentTerms = [];
         if (/fee|refund|concession/i.test(normalizedQuery)) studentTerms.push('university tuition fee refund policy concession waiver STUDENT_FEE_RIGHTS');
-        if (/harass|teacher|abuse/i.test(normalizedQuery)) studentTerms.push('university teacher sexual harassment Inquiry Committee HEC policy');
+        if (/harass|sexual|molest|abuse/i.test(normalizedQuery)) studentTerms.push('university teacher sexual harassment Inquiry Committee HEC policy');
         if (/scholarship|merit|need/i.test(normalizedQuery)) studentTerms.push('HEC scholarship merit need based Ehsaas laptop');
         if (/disciplinary|expel|suspend|debar/i.test(normalizedQuery)) studentTerms.push('university disciplinary proceedings fair hearing expulsion suspension');
         if (/exam|recheck|mark/i.test(normalizedQuery)) studentTerms.push('examination rechecking marks Controller Board BISE');
@@ -1032,16 +1084,34 @@ export class RAGEngine {
       } else {
       domain = 'criminal';
       const procTerms = [];
-      if (/refus|deni|inakar|nahi/i.test(normalizedQuery)) {
-        procTerms.push('FIR refusal remedy Section 22A 22B CrPC Sessions Court Justice of Peace');
+      const isBailAsk = /\b(bail|pre[- ]?arrest|anticipatory|zamanat|498)\b/i.test(normalizedQuery) || /ضمانت/.test(query);
+      const isPreArrest = /\b(pre[- ]?arrest|anticipatory|before\s+arrest|giraftari\s+se\s+pehle)\b/i.test(normalizedQuery);
+      const isFirRefusal = /\b(refus\w*|deni\w*|inkaa?r|inakar|mana|nahi|nhi|na\s+kar\w*|not\s+register\w*)\b/i.test(normalizedQuery)
+        || /(انکار|درج\s*نہیں|منع)/.test(query);
+      if (isBailAsk) {
+        if (isPreArrest) {
+          // Section 498 CrPC is the bail-admission enabling power; Section 498A
+          // is the statutory restriction requiring presence in Court and a registered case.
+          procTerms.push('Section 498 CrPC High Court Court of Session direct admission to bail Section 498A registered case present in Court');
+        } else {
+          procTerms.push('bail Section 496 497 498 498A CrPC bailable non-bailable');
+        }
+        if (/\b489[- ]?f\b|cheque/i.test(normalizedQuery)) {
+          procTerms.push('Section 489F PPC dishonestly issuing cheque');
+        }
+      } else if (isFirRefusal && /\b(fir|first information|report|police|thana)\b/i.test(normalizedQuery)) {
+        procTerms.push('Section 22A CrPC Justice of Peace non-registration of a criminal case FIR refusal remedy');
       } else if (/fir|first information|report|register/i.test(normalizedQuery)) {
-        procTerms.push('FIR registration Section 154 CrPC procedure');
+        procTerms.push('FIR registration Section 154 CrPC cognizable offence');
       }
-      if (/bail|zamanat/i.test(normalizedQuery)) procTerms.push('bail procedure Section 496 497 498A bailable non-bailable pre-arrest anticipatory');
-      if (/arrest|giraftari/i.test(normalizedQuery)) procTerms.push('arrest Section 46 54 61 without warrant 24 hours');
+      if (!isPreArrest && /arrest|giraftari/i.test(normalizedQuery)) procTerms.push('arrest Section 46 54 61 without warrant 24 hours');
       if (/remand/i.test(normalizedQuery)) procTerms.push('remand Section 167 physical judicial');
       if (/challan/i.test(normalizedQuery)) procTerms.push('challan Section 173 police report');
-      if (/warrant/i.test(normalizedQuery)) procTerms.push('warrant Section 70 75 arrest');
+      if (/search\s+warrant/i.test(normalizedQuery)) {
+        procTerms.push('search warrant Section 96 103 CrPC witnesses locality');
+      } else if (/warrant/i.test(normalizedQuery)) {
+        procTerms.push('warrant Section 70 75 arrest');
+      }
       if (/investigation/i.test(normalizedQuery)) procTerms.push('investigation Section 156 157 161 164 police');
       rewrittenQuery = procTerms.length > 0 ? procTerms.join(' ') : 'FIR police complaint arrest bail CrPC procedure Section 154 496 497';
       }
@@ -1099,8 +1169,20 @@ export class RAGEngine {
     else if (/\b(property|land|tenancy|rent|lease|eviction|landlord|tenant|transfer|registry|mutation|zameen|kiraya|makan|kirayedar|plot|flat|house|builder|sold|double\s*sale|jaidad|qabza|kabza|dispossess\w*|encroach\w*|trespass\w*|illegal\s+possession)\b/i.test(normalizedQuery) || /(جائیداد|زمین|کرایہ|مکان|قبضہ|قبضے)/.test(query)) {
       domain = 'civil';
       const propTerms = [];
-      if (/tenant|rent|kiraya|kirayedar|evict|landlord/i.test(normalizedQuery)) propTerms.push('tenancy rent eviction landlord tenant Punjab Rented Premises Act Rent Tribunal');
-      if (/deposit|advance|security\s*deposit|refund.*rent|rent.*refund/i.test(normalizedQuery)) propTerms.push('security deposit refund tenant landlord vacation arrears tenancy agreement deposit return Sindh Punjab Rented Premises Act');
+      const tenancyJurisdiction = detectVerifiedTenancyJurisdiction(query) || detectVerifiedTenancyJurisdiction(normalizedQuery);
+      const tenancyStatuteByJurisdiction = {
+        Punjab: 'Punjab Rented Premises Act 2009',
+        Sindh: 'Sindh Rented Premises Ordinance 1979',
+        'Khyber Pakhtunkhwa': 'Khyber Pakhtunkhwa Urban Rent Restriction Ordinance 1959',
+        ICT: 'Islamabad Rent Restriction Ordinance 2001'
+      };
+      const verifiedTenancyStatute = tenancyJurisdiction ? (tenancyStatuteByJurisdiction[tenancyJurisdiction] || '') : '';
+      if (/tenant|rent|kiraya|kirayedar|kiraydaar|evict|landlord/i.test(normalizedQuery)) {
+        propTerms.push(`tenancy rent eviction landlord tenant Rent Controller Rent Tribunal tenancy dispute procedure${verifiedTenancyStatute ? ' ' + verifiedTenancyStatute : ''}`);
+      }
+      if (/deposit|advance|security\s*deposit|refund.*rent|rent.*refund/i.test(normalizedQuery)) {
+        propTerms.push(`security deposit refund tenant landlord vacation arrears tenancy agreement deposit return${verifiedTenancyStatute ? ' ' + verifiedTenancyStatute : ''}`);
+      }
       if (/transfer|sale|registry|registr/i.test(normalizedQuery)) propTerms.push('Transfer Property Act 1882 sale registration Registration Act 1908 Section 17 54');
       if (/mutation|inteqal|fard/i.test(normalizedQuery)) propTerms.push('mutation inteqal land revenue records Patwari Tehsildar Board Revenue');
       if (/inherit|heir|succession|estate|warisha|legal share|father.*died|parent/i.test(normalizedQuery)) propTerms.push('inheritance succession Muslim law shares legal heir certificate estate partition suit unauthorized sale by one heir');
@@ -1154,8 +1236,36 @@ export class RAGEngine {
         ? 'criminal trial stages CrPC charge sheet framing of charges prosecution defense evidence judgment first hearing appearance'
         : 'court procedure trial stages civil family first hearing framing of charges evidence arguments judgment decree appeal';
     }
+    // Banking laws (runs BEFORE case-law so procedural cheque-dishonour / 489-F
+    // queries like "489F ka case kese file krna" are not hijacked by bare "case";
+    // explicit bail and judgment/precedent queries stay excluded).
+    else if (/\b(bank|banking|cheque|dishonour|insufficient funds|489.?F|SBP|State Bank)\b/i.test(normalizedQuery)
+        && !/\b(cyber|online|digital|electronic|peca)\b/i.test(query)
+        && !/\b(regulat\w*|overse\w*|which body|who regulates)\b/i.test(normalizedQuery)
+        && !/\b(bail|pre[- ]?arrest|anticipatory|zamanat|498)\b/i.test(normalizedQuery)
+        && !/\b(judgment|judgement|precedent|pld|scmr|supreme\s+court|high\s+court)\b/i.test(normalizedQuery)) {
+      domain = 'banking';
+      const bankTerms = [];
+      // A dispute about money taken from the customer's own account is not a
+      // question about what a central bank does. The SBP-mandate vocabulary is
+      // therefore pushed ONLY when no customer dispute is named: joining the two
+      // strings still let the record describing SBP's currency and monetary
+      // policy outrank the Banking Mohtasib / Banking Court records that answer
+      // "the bank did not return my money after card fraud". The dispute
+      // vocabulary is the corpus's own (public offices names the Banking
+      // Mohtasib; banking laws name the Banking Court and depositor protection).
+      const customerDispute = /deduct|debit|kaat|kat |kat\b|withdr|not (?:return|refund)|wapis|refund|reversal|unauthori[sz]ed|fraud|card|atm|chargeback/i.test(normalizedQuery);
+      if (/cheque|dishonour|insufficient|489/i.test(normalizedQuery)) bankTerms.push('dishonour of cheque Section 489F PPC dishonestly issuing cheque criminal complaint FIR banking recovery');
+      if (customerDispute) {
+        bankTerms.push('customer money not returned card unauthorized transaction wrongful deduction debit account refund reversal complaint Banking Mohtasib Banking Court dispute depositor protection');
+      } else if (/bank|banking|SBP|State Bank/i.test(normalizedQuery)) {
+        bankTerms.push('banking law State Bank SBP regulation Banking Companies Ordinance');
+      }
+      rewrittenQuery = bankTerms.length > 0 ? bankTerms.join(' ') : 'banking laws Pakistan bank cheque dishonour remedy SBP';
+    }
     // Case Law
-    else if (/\b(case|judgment|judg|verdict|precedent|supreme.?court|high.?court|pld|scmr|citation|suo.?motu|faisla|benazir|darshan|shehla|nawaz|asma|jilani|bhutto|mehrunisa|rehman|lal.?masjid|transgender|honour.?killing)\b/i.test(normalizedQuery) || / (v\.|vs\.) /i.test(normalizedQuery)) {
+    else if ((/\b(case\s+law|landmark\s+case|reported\s+case|decided\s+case|judgment|judg|verdict|precedent|supreme.?court|high.?court|pld|scmr|citation|suo.?motu|faisla|benazir|darshan|shehla|nawaz|asma|jilani|bhutto|mehrunisa|rehman|lal.?masjid|transgender|honour.?killing)\b/i.test(normalizedQuery) || / (v\.|vs\.) /i.test(normalizedQuery))
+        && !/\b(file\s+a\s+case|case\s+(?:kese|kaise)\s+file|case\s+file\s+kar)\b/i.test(normalizedQuery)) {
       domain = 'case-law';
       if (/benazir/i.test(normalizedQuery)) {
         rewrittenQuery = 'CASE_BENAZIR_BHUTTO_V_FEDERATION Benazir Bhutto PLD 1988 SC 416 political party fundamental right Article 17';
@@ -1171,7 +1281,7 @@ export class RAGEngine {
         rewrittenQuery = 'CASE_SHEHLA_ZIA_V_WAPDA Shehla Zia PLD 1994 SC 693 environment right to life Article 9';
       } else if (/nawaz/i.test(normalizedQuery)) {
         rewrittenQuery = 'CASE_MUHAMMAD_NAWAZ_SHARIF Nawaz Sharif PLD 1993 SC 476 supersession government Article 58';
-      } else if (/rehman|honour/i.test(normalizedQuery)) {
+      } else if (/\b(?:rehman|honour)\b/i.test(normalizedQuery)) {
         rewrittenQuery = 'CASE_REHMAN_GIRLS Rehman v State PLD 2018 SC 1 honour killing qisas diyat Section 311';
       } else if (/lal.?masjid/i.test(normalizedQuery)) {
         rewrittenQuery = 'CASE_LAL_MASJID Lal Masjid PLD 2015 SC 403 security forces operation compensation state law';
@@ -1196,29 +1306,6 @@ export class RAGEngine {
     else if (/\b(consideration|agreement without|contract act|breach of contract|enforceable agreement|void agreement|void contract|valid contract|contractual)\b/i.test(normalizedQuery)) {
       domain = 'civil';
       rewrittenQuery = 'Contract Act 1872 consideration agreement enforceable void voidable Section 25 2 10 23 24 Pakistani law';
-    }
-    // Banking laws
-    else if (/\b(bank|banking|cheque|dishonour|insufficient funds|489.?F|SBP|State Bank)\b/i.test(normalizedQuery)
-        && !/\b(cyber|online|digital|electronic|peca)\b/i.test(normalizedQuery)
-        && !/\b(regulat\w*|overse\w*|which body|who regulates)\b/i.test(normalizedQuery)) {
-      domain = 'banking';
-      const bankTerms = [];
-      // A dispute about money taken from the customer's own account is not a
-      // question about what a central bank does. The SBP-mandate vocabulary is
-      // therefore pushed ONLY when no customer dispute is named: joining the two
-      // strings still let the record describing SBP's currency and monetary
-      // policy outrank the Banking Mohtasib / Banking Court records that answer
-      // "the bank did not return my money after card fraud". The dispute
-      // vocabulary is the corpus's own (public offices names the Banking
-      // Mohtasib; banking laws name the Banking Court and depositor protection).
-      const customerDispute = /deduct|debit|kaat|kat |kat\b|withdr|not (?:return|refund)|wapis|refund|reversal|unauthori[sz]ed|fraud|card|atm|chargeback/i.test(normalizedQuery);
-      if (/cheque|dishonour|insufficient|489/i.test(normalizedQuery)) bankTerms.push('dishonour of cheque Section 489F PPC punishment banking law remedy');
-      if (customerDispute) {
-        bankTerms.push('customer money not returned card unauthorized transaction wrongful deduction debit account refund reversal complaint Banking Mohtasib Banking Court dispute depositor protection');
-      } else if (/bank|banking|SBP|State Bank/i.test(normalizedQuery)) {
-        bankTerms.push('banking law State Bank SBP regulation Banking Companies Ordinance');
-      }
-      rewrittenQuery = bankTerms.length > 0 ? bankTerms.join(' ') : 'banking laws Pakistan bank cheque dishonour remedy SBP';
     }
     // Environmental laws
     else if (/\b(environment|environmental|EPA|no.?objection|industrial project|pollution|environmental impact|NEQS)\b/i.test(normalizedQuery)) {
@@ -1839,18 +1926,28 @@ export class RAGEngine {
     }
 
     if (domain === 'education') {
-      if (/\b(harass\w*|anti.?harass\w*|misconduct|abuse|focal person|inquiry committee)\b/i.test(normalizedQuery)
+      const isHarassmentEduAsk = /\b(harass\w*|anti.?harass\w*|sexual|molest\w*|focal person|inquiry committee)\b/i.test(normalizedQuery)
+        || (/\b(abuse)\b/i.test(normalizedQuery) && !/\b(mark(?:s|ing)|grad(?:e|es|ing)|fail(?:ing|ed|s)?|recheck\w*|exam\w*)\b/i.test(normalizedQuery));
+      const isAcademicGrievanceAsk = /\b(fail(?:ing|ed|s)?|unfair\s+(?:mark\w*|grad\w*|fail\w*)|mark(?:s|ing)|recheck\w*|re.?evaluat\w*|grading\s+dispute|personal\s+grudge|dushmani|guss[ae]|discriminat\w*|retaliat\w*|bias\w*)\b/i.test(normalizedQuery)
+        || (/\b(teacher\w*|professor\w*|lecturer\w*)\b/i.test(normalizedQuery) && /\b(unfair\w*|fail\w*|grad\w*|mark\w*|misconduct|grudge|grievance|complaint)\b/i.test(normalizedQuery));
+      const isWithheldResultAsk = /\bresult\b/i.test(normalizedQuery) && /\b(withh(?:e|o)ld|rok\w*|hearing|show.?cause|without\s+(?:any\s+)?notice)\b/i.test(normalizedQuery);
+      if (isHarassmentEduAsk
         && !/\b(transport|uni van|student bus|campus transport)\b/i.test(normalizedQuery)) {
         extraDocBoostMap['edu_anti_harassment'] = 15.0;
       }
       // Stems cover every inflected form the student actually types ("suspended",
       // "expelled", "rusticated"); the noun-only list let "suspended unfairly"
       // fall through to the HEC welfare/whistleblower record.
-      if (/\b(disciplinary|discipline|show.?cause|susp\w*|expel\w*|expulsion|rusticat\w*|debar\w*|ragging|hazing|misconduct.*notice)\b/i.test(normalizedQuery)) {
+      if (/\b(disciplinary|discipline|show.?cause|susp\w*|expel\w*|expulsion|rusticat\w*|debar\w*|ragging|hazing|misconduct.*notice)\b/i.test(normalizedQuery)
+        || isAcademicGrievanceAsk || isWithheldResultAsk) {
         extraDocBoostMap['edu_discipline_grievance'] = 15.0;
       }
-      if (/\b(exam\w*|examination|paper|recheck|re.?evaluat\w*|supplementary|backlog|unfair means|copying|paper leak|result|CGPA|GPA|mark.?sheet)\b/i.test(normalizedQuery)) {
+      if (/\b(exam\w*|examination|paper|recheck\w*|re.?evaluat\w*|supplementary|backlog|unfair means|copying|paper leak|result|CGPA|GPA|mark.?sheet)\b/i.test(normalizedQuery)
+        || isAcademicGrievanceAsk || isWithheldResultAsk) {
         extraDocBoostMap['edu_examination'] = 15.0;
+      }
+      if (isAcademicGrievanceAsk) {
+        extraDocBoostMap['student_rights'] = 14.5;
       }
       if (/\b(scholarship|financial aid|stipend|waiver|concession|need.?based|merit.?based|ehsaas|bisp|zakat.*scholarship)\b/i.test(normalizedQuery)) {
         extraDocBoostMap['edu_scholarships'] = 15.0;
@@ -1872,7 +1969,8 @@ export class RAGEngine {
       if (/\b(transport|uni van|student bus|campus transport|route.*fee)\b/i.test(normalizedQuery)) {
         extraDocBoostMap['edu_transport_safety'] = 15.0;
       }
-      if (/\b(attendance|probation|academic integrity|plagiarism|course repeat|grading|CGPA|transcript)\b/i.test(normalizedQuery)) {
+      if (/\b(attendance|probation|academic integrity|plagiarism|course repeat|CGPA|transcript)\b/i.test(normalizedQuery)
+        || (/\bgrading\b/i.test(normalizedQuery) && !isAcademicGrievanceAsk)) {
         extraDocBoostMap['edu_academic_rules'] = 15.0;
       }
       if (/\b(student societ\w*|student union|student council|student organiz\w*|student election|health services|counselling|disability|student welfare)\b/i.test(normalizedQuery)) {
@@ -1892,7 +1990,7 @@ export class RAGEngine {
         extraDocBoostMap[docId] = Math.max(extraDocBoostMap[docId] || 0, 15.0 + hecAuthorityLift);
       };
 
-      if (/\b(harass\w*|misconduct|abuse|focal person|inquiry committee|sexual)\b/i.test(normalizedQuery)
+      if (isHarassmentEduAsk
         && !/\b(transport|uni van|student bus|campus transport)\b/i.test(normalizedQuery)) {
         liftHec('hec_harassment_policy');
       }
@@ -1922,10 +2020,12 @@ export class RAGEngine {
       if (/\b(fee refund|refund\w*|reimburse\w*|cancel\w* admission|fee\w*.*not returned)\b/i.test(normalizedQuery)) {
         liftHec('hec_fee_refund_policy');
       }
-      if (/\b(scholarships?|stipends?|financial aid|need.?based|merit.?based|ehsaas|bisp|zakat|loans?|grants?|fellowships?|waivers?|concessions?|support programs?)\b/i.test(normalizedQuery)) {
+      if (/\b(scholarships?|stipends?|financial aid|need.?based|merit.?based|ehsaas|bisp|zakat|loans?|grants?|fellowships?|waivers?|concessions?|support programs?)\b/i.test(normalizedQuery)
+        && !isAcademicGrievanceAsk && !isWithheldResultAsk) {
         liftHec('hec_student_support_programs');
       }
-      if (/\b(disabilit\w*|special needs|accessib\w*|welfare|counsell?ing|grievance|complaint|ombudsman|appeal|drug|tobacco|smok\w*|medical|security|safety)\b/i.test(normalizedQuery)) {
+      if (/\b(disabilit\w*|special needs|accessib\w*|welfare|counsell?ing|drug|tobacco|smok\w*|medical|security|safety)\b/i.test(normalizedQuery)
+        || (/\b(grievance|complaint|ombudsman|appeal)\b/i.test(normalizedQuery) && !isAcademicGrievanceAsk && !isWithheldResultAsk)) {
         liftHec('hec_student_welfare_policies');
       }
       if (/\b(online (?:degree|education|program\w*|university)|distance learning|open learning|odl|virtual university|vaqf|async\w*|e.?learning)\b/i.test(normalizedQuery)) {
@@ -1952,7 +2052,8 @@ export class RAGEngine {
       if (/\b(journal|publication\w*|research|impact factor|hejri|pch\w*|incentive|paper\b|author\w*|hrc|faculty research)\b/i.test(normalizedQuery)) {
         liftHec('hec_research_publications');
       }
-      if (/\b(faculty|lecturer|professor|assistant professor|associate professor|asc|minimum qualifications|hod|head of department|appointment|recruit\w*|phd supervisor)\b/i.test(normalizedQuery)) {
+      if (/\b(faculty|lecturer|professor|assistant professor|associate professor|asc|minimum qualifications|hod|head of department|appointment|recruit\w*|phd supervisor)\b/i.test(normalizedQuery)
+        && !isAcademicGrievanceAsk) {
         liftHec('hec_faculty_appointment');
       }
       if (/\b(notifications?|amendments?|notified|effective from|dated|deadlines?|windows?|open|closing|expired|current)\b/i.test(normalizedQuery)) {
@@ -2018,6 +2119,53 @@ export class RAGEngine {
     // not be allowed to fill the document's slots in its place.
     const REFUND_OPERATIVE_RE = /Percentage of Fee|Upto\s+\d+(?:st|nd|rd|th)\s+day|canceling or withdrawing/i;
 
+    // Chunk-level precision for academic marking / deliberate failing / teacher
+    // grievance queries. Document-level boosts put all 10 chunks of
+    // edu_examination at the same 23.0 cap, letting student-cheating
+    // (UNFAIR_MEANS_AND_MALPRACTICE), paper-leak, scheduling, Hyderabad-only,
+    // or HEC sign-in/sign-up chunks displace the actual grievance and
+    // examination-rights records.
+    const isEduAcademicGrievanceChunkScope = domain === 'education'
+      && (/\b(fail(?:ing|ed|s)?|unfair\s+(?:mark\w*|grad\w*|fail\w*)|mark(?:s|ing)|recheck\w*|re.?evaluat\w*|grading\s+dispute|personal\s+grudge|dushmani|guss[ae]|discriminat\w*|retaliat\w*|bias\w*)\b/i.test(normalizedQuery)
+        || (/\b(teacher\w*|professor\w*|lecturer\w*)\b/i.test(normalizedQuery) && /\b(unfair\w*|fail\w*|grad\w*|mark\w*|misconduct|grudge|grievance|complaint)\b/i.test(normalizedQuery)))
+      && !/\b(unfair\s+means|copying|cheat\w*|impersonat\w*|malpractice|paper\s+leak|leaked\s+paper|harass\w*|sexual|molest\w*)\b/i.test(normalizedQuery);
+    const isSchoolGrievanceRank = isEduAcademicGrievanceChunkScope
+      && /\b(schools?|primary\s+school|high\s+school|my\s+child|mera\s+bacha|meri\s+bachi)\b|اسکول/i.test(normalizedQuery)
+      && !/\b(universit(?:y|ies)|professor\w*|semester|cgpa)\b/i.test(normalizedQuery);
+    const isCollegeGrievanceRank = isEduAcademicGrievanceChunkScope
+      && !isSchoolGrievanceRank
+      && /\b(colleges?|intermediate|fsc|hssc|bise|board\s+exam)\b|کالج/i.test(normalizedQuery)
+      && !/\b(universit(?:y|ies)|professor\w*)\b/i.test(normalizedQuery);
+    const mentionsHyderabadForEdu = /\bhyderabad\b|حیدرآباد/i.test(`${query} ${normalizedQuery}`);
+    const eduAcademicGrievanceBoost = (chunk) => {
+      if (!isEduAcademicGrievanceChunkScope) return 0;
+      const key = String(chunk.key || '');
+      const docId = String(chunk.docId || '');
+      if (key === 'UNFAIR_MEANS_AND_MALPRACTICE' || key === 'PAPER_LEAK_AND_IRREGULARITIES') return -15.0;
+      if (key === 'HYDERABAD_SPECIFIC_RESOURCES' && !mentionsHyderabadForEdu) return -15.0;
+      if (docId === 'hec_student_support_programs') return -20.0;
+      if (key === 'EXAMINATION_SCHEDULING' || key === 'SUPPLEMENTARY_EXAMINATIONS' || key === 'RESULT_DECLARATION_AND_GAZETTE') return -10.0;
+      if (isSchoolGrievanceRank) {
+        if (docId === 'student_rights' && key === 'STUDENT_EXAMINATION_RIGHTS') return 14.0;
+        if (key === 'RIGHT_TO_APPEAL' || key === 'DISCIPLINARY_PROCEEDINGS') return -8.0;
+        if (key === 'GRIEVANCE_REDRRESSAL' || key === 'RE_EVALUATION_AND_RECHECKING') return 4.0;
+        return 0;
+      }
+      if (isCollegeGrievanceRank) {
+        if (docId === 'student_rights' && key === 'STUDENT_EXAMINATION_RIGHTS') return 12.0;
+        if (key === 'EXAMINATION_GRIEVANCE_AND_APPEAL') return 11.0;
+        if (key === 'RE_EVALUATION_AND_RECHECKING') return 10.0;
+        if (key === 'GRIEVANCE_REDRRESSAL') return 9.0;
+        return 0;
+      }
+      if (key === 'EXAMINATION_GRIEVANCE_AND_APPEAL') return 11.0;
+      if (key === 'GRIEVANCE_REDRRESSAL') return 11.0;
+      if (key === 'RE_EVALUATION_AND_RECHECKING') return 10.0;
+      if (docId === 'student_rights' && key === 'STUDENT_EXAMINATION_RIGHTS') return 9.0;
+      if (key === 'RIGHT_TO_APPEAL') return 6.0;
+      return 0;
+    };
+
     // 3. Compute scores for all chunks
     const scoredChunks = idx.chunks.map(chunk => {
       let exactScore = 0;
@@ -2035,7 +2183,7 @@ export class RAGEngine {
       // applied here so the record survives the per-document slot cap below.
       const refundOperative = refundPolicyAsk && chunk.docId === 'hec_fee_refund_policy'
         && REFUND_OPERATIVE_RE.test(String(chunk.text || chunk.content || ''));
-      const docBoost = (docBoostIds.includes(chunk.docId) ? 3.0 : 0) + (extraDocBoostMap[chunk.docId] || 0) + foreignRegionEduPenalty(chunk) + bispSectionBoost(chunk) + domesticPassportBoost(chunk) + bankingDisputeBoost(chunk)
+      const docBoost = (docBoostIds.includes(chunk.docId) ? 3.0 : 0) + (extraDocBoostMap[chunk.docId] || 0) + foreignRegionEduPenalty(chunk) + bispSectionBoost(chunk) + domesticPassportBoost(chunk) + bankingDisputeBoost(chunk) + eduAcademicGrievanceBoost(chunk)
         + (refundOperative ? 20.0 : 0);
 
       // Exact key match — check against ALL exact section keys
