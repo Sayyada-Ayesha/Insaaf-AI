@@ -729,7 +729,7 @@ export default function AgentSection({ onNavigate, onOpenLibrary, embedded = fal
       {/* Structured Case Intake Panel — 12 items, every one skippable, reviewed
           and editable before anything is analysed. */}
       {showCaseIntake && (
-        <div className="shrink-0 pt-4 border-t border-gray-100 mt-2">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-4 border-t border-gray-100 mt-2">
           <div data-testid="case-intake-panel" className="bg-white rounded-3xl border border-gray-100 shadow-xl p-6 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
