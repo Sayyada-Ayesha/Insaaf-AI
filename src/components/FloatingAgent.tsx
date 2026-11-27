@@ -13,6 +13,7 @@
  * registry-only route navigation (Part W) are reused unchanged.
  */
 import { useState, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { Bot, X } from "lucide-react";
 import AgentSection from "./AgentSection";
@@ -51,12 +52,12 @@ export default function FloatingAgent({
     [onOpenLibrary]
   );
 
-  return (
+  return createPortal(
     <>
       {/* Floating panel — kept mounted, toggled with CSS so history persists. */}
       <div
         className={cn(
-          "fixed z-[95] flex flex-col bg-[#F9FAFB] shadow-2xl border border-gray-200 overflow-hidden transition-all duration-200",
+          "fixed z-[9999] flex flex-col bg-[#F9FAFB] shadow-2xl border border-gray-200 overflow-hidden transition-all duration-200",
           // Desktop: compact panel anchored above the button.
           "sm:bottom-24 sm:right-6 sm:w-[400px] sm:h-[600px] sm:max-h-[80vh] sm:rounded-3xl",
           // Mobile: near full-screen app-style panel.
@@ -116,7 +117,7 @@ export default function FloatingAgent({
             exit={{ scale: 0, opacity: 0 }}
             transition={{ type: "spring", stiffness: 300, damping: 22 }}
             onClick={() => setIsOpen(true)}
-            className="fixed bottom-6 right-6 z-[96] w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#01411C] text-white shadow-2xl shadow-[#01411C]/40 flex items-center justify-center hover:scale-110 active:scale-95 transition-transform"
+            className="fixed bottom-6 right-6 z-[10000] w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#01411C] text-white shadow-2xl shadow-[#01411C]/40 flex items-center justify-center hover:scale-110 active:scale-95 transition-transform"
             aria-label={label("Open Legal Agent", "Qanooni Agent kholein")}
             title={label("Insaaf AI Legal Agent", "Insaaf AI Qanooni Agent")}
           >
@@ -125,6 +126,7 @@ export default function FloatingAgent({
           </motion.button>
         )}
       </AnimatePresence>
-    </>
+    </>,
+    document.body
   );
 }

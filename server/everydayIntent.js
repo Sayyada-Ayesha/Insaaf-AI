@@ -67,6 +67,7 @@ const PROPERTY_PURCHASE = /\b(?:house|ghar|flat|apartment|plot|property|construc
 const WITHHELD = [
   'nahi de', 'nahin de', 'nh de', 'nhi de', 'na de', 'ni de', 'dena nahi', 'de nahi', 'deta nahi', 'deti nahi',
   'nahi di', 'nh di', 'nhi di', 'nahi dia', 'nhi dia', 'nahi diya', 'nhi diya', 'na di', 'nh dia',
+  'نہیں دیا', 'نہیں دیے',
   'nahi derha', 'nh derha', 'nhi derha', 'nahi de raha', 'nh de raha', 'nhi de raha', 'nhi de rha', 'nahi de rha',
   'nahi de rahi', 'nh de rahi', 'nhi de rahi', 'nhi de rhi', 'nahi de rhi',
   'nahi kara', 'nh kara', 'nhi kara', 'nahi kar raha', 'nahi kar rahi', 'nh kar raha', 'nhi kar raha', 'nhi kr rha', 'nhi kar rha', 'nhi kr rhi', 'nhi kar rhi',
@@ -123,6 +124,10 @@ const SITUATION_SLOTS = {
   university_grievance: { object: null, payer: 'institution', payee: 'student', label: { en: 'a public or private university examination or grievance matter', roman: 'public ya private university ka exam ya grievance mamla', ur: 'سرکاری یا نجی یونیورسٹی کا امتحانی یا شکایت کا معاملہ' } },
   legal_notice_received: { object: null, payer: null, payee: null, label: { en: 'a legal notice you received', roman: 'aap ko mila qanooni notice', ur: 'آپ کو ملنے والا قانونی نوٹس' } },
   official_letter_unclear: { object: null, payer: null, payee: null, label: { en: 'an official letter you want explained', roman: 'sarkari khat jiska matlab chahiye', ur: 'سرکاری خط جس کا مطلب چاہیے' } },
+  fir_refusal: { object: null, payer: null, payee: null, label: { en: 'the police refusing to register an FIR', roman: 'police ka FIR darj karne se inkar', ur: 'پولیس کا ایف آئی آر درج کرنے سے انکار' } },
+  illegal_dispossession: { object: null, payer: null, payee: null, label: { en: 'illegal dispossession or land grabbing / property qabza', roman: 'zameen ya jaidad par qabza ya be-dakhal karna', ur: 'زمین یا جائیداد پر ناجائز قبضہ یا بے دخلی' } },
+  bank_fraud_deduction: { object: null, payer: 'bank', payee: 'account_holder', label: { en: 'unauthorized bank deduction or ATM card debit', roman: 'bank account se paise katna ya unauthorized deduction', ur: 'بینک اکاؤنٹ سے غیر مجاز کٹوتی یا فراڈ' } },
+  admission_cancellation: { object: null, payer: 'university', payee: 'student', label: { en: 'university or college admission cancellation', roman: 'university ya college dakhla (admission) mansookh karna', ur: 'یونیورسٹی یا کالج کی طرف سے داخلہ منسوخ کرنا' } },
 };
 
 /** Canonical English phrasing: what to search when the situation IS resolved. */
@@ -141,6 +146,10 @@ const RETRIEVAL_PHRASE = {
   school_academic_grievance: 'student examination rights school BISE board rechecking appeal grievance',
   legal_notice_received: 'legal notice received how to reply within notice period',
   official_letter_unclear: 'understanding an official government letter or notice',
+  fir_refusal: 'police refusing to register FIR complaint under section 154 CrPC petition under section 22A 22B ex-officio justice of peace Sessions Judge',
+  illegal_dispossession: 'property land ownership possession occupation dispute facts and records',
+  bank_fraud_deduction: 'unauthorized bank account deduction ATM card fraud complaint to bank Banking Mohtasib Ombudsman State Bank',
+  admission_cancellation: 'university college admission cancellation student appeal syndicate ombudsman writ petition high court',
 };
 
 function partiesIn(t) {
@@ -248,7 +257,11 @@ export function resolveEverydayIntent(userQuery, priorUserText = '', priorAssist
   // money was rent, a deposit or a loan — in English, on an Urdu question —
   // while the blackmail records never got a chance to answer.
   const OFFENCE_CONTEXT = /\b(?:blackmail\w*|extort\w*|threat\w*|harass\w*|stalk\w*|intimidat\w*|impersonat\w*|tasveer\w*|tasvir\w*|private\s+(?:photo|picture|image|video)s?|intimate\s+(?:photo|picture|image|video)s?)\b|(?:بلیک\s*میل|دھمکی|ہراسانی|تصاویر|بے\s*اجازت)/i;
-  if (OFFENCE_CONTEXT.test(q)) return base;
+  const DISPOSSESSION = /\b(?:qabza|kabza|illegal\s+possession|dispossess\w*|land\s*grab\w*|property\s*grab\w*|zabardasti\s*qabza)\b|(?:قبضہ|ناجائز\s*قبضہ|بے\s*دھکل|بے\s*دخلی)/i;
+  const PROPERTY_CONTEXT = /\b(?:land|plot|property|real\s+estate|boundary|fence|neighbou?r|yard|house|zameen|jaidad|qabza|kabza)\b|(?:زمین|جائیداد|حد\s*بندی|باڑ|پڑوسی|قبضہ)/i;
+  const PROPERTY_ACTION = /\b(?:encroach\w*|trespass\w*|boundary|fence|cross(?:ed|es)?\s+(?:into|over)|take\s+possession|took\s+over|taken\s+over|occup\w*|threat\w*|dispossess\w*|lock\w*\s+(?:me|us)\s+out|enter\w*[^.!?]{0,40}without\s+permission|walk\w*\s+across)\b|(?:تجاوز|دھمکی|قبضہ|بے\s*دخلی)/i;
+  const propertyPossessionCue = DISPOSSESSION.test(q) || (PROPERTY_CONTEXT.test(q) && PROPERTY_ACTION.test(q));
+  if (OFFENCE_CONTEXT.test(q) && !propertyPossessionCue) return base;
 
   // Family maintenance / matrimonial disputes belong to Family Law, never the
   // rent/deposit/loan money disambiguator ("Shohar kharcha nahi deta").
@@ -258,17 +271,35 @@ export function resolveEverydayIntent(userQuery, priorUserText = '', priorAssist
   // Police/FIR/challan complaints without a financial dispute object belong to
   // criminal/traffic pipelines, not the everyday money disambiguator.
   const POLICE_CONTEXT = /\b(?:police|fir|thana|thane|sho|challan)\b|(?:پولیس|ایف\s*آئی\s*آر|تھانہ)/i;
+
+  // FIR refusal must name an FIR; a refusal about another police complaint
+  // stays on the generic criminal-complaint path.
+  const POLICE_FIR = /\b(?:fir|f\.i\.r|thana|thaney?|police|sho|chowki|police\s*station)\b|(?:ایف\s*آئی\s*آر|تھانہ|پولیس|ایس\s*ایچ\s*او)/i;
+  const FIR_CONTEXT = /\b(?:fir|f\.i\.r|first information report)\b|(?:ایف\s*آئی\s*آر)/i;
+  const FIR_REFUSE = /\b(?:register|darj|kati?|likh\w*|karwana|karwani|karna|lodge|file)\b.*\b(?:nahi|nh|na|refus\w*|inkar|inakar|den\w*)\b|\b(?:nahi|nh|na|refus\w*|inkar|inakar|den\w*)\b.*\b(?:register|darj|kati?|likh\w*|karwana|karwani|karna|lodge|file)\b|(?:نہیں\s*(?:کر\s*رہی|درج|کاٹ|لکھ)|درج\s*نہیں|کاٹ\s*نہیں|ایف\s*آئی\s*آر[^.!?]{0,60}(?:انکار|منع)|(?:انکار|منع)[^.!?]{0,60}ایف\s*آئی\s*آر)/i;
+  if (FIR_CONTEXT.test(q) && POLICE_FIR.test(q) && FIR_REFUSE.test(q)) {
+    return { ...base, situation: 'fir_refusal', retrievalQuery: RETRIEVAL_PHRASE.fir_refusal };
+  }
   if (POLICE_CONTEXT.test(q) && !objects.length) return base;
 
-  // A disputed bank transaction names its own institution, so the direction of an
-  // everyday money complaint is already decided: the bank/ATM holds the money, not
-  // a landlord, employer or borrower. "The bank deducted money from my account and
-  // will not return it after card fraud" was being met with "what is the money
-  // for — rent, security or a loan?", a question the citizen had just answered by
-  // naming the bank. The banking records answer it instead.
-  const BANK_INSTITUTION = /\b(?:bank|banking|atm|banking mohtasib)\b|(?:بینک|اے\s*ٹی\s*ایم)/i;
-  const BANK_TRANSACTION = /\b(?:deduct\w*|debit\w*|withdr[ae]w\w*|transaction\w*|transfer\w*|card|account|cheque|check)\b|(?:اکاؤنٹ|کارڈ|رقم\s*کٹ)/i;
-  if (BANK_INSTITUTION.test(q) && BANK_TRANSACTION.test(q)) return base;
+  // Property-possession disputes need facts before a specific route can be
+  // selected; keep the retrieval cue neutral rather than presuming a statute.
+  if (propertyPossessionCue) {
+    return { ...base, situation: 'illegal_dispossession', retrievalQuery: RETRIEVAL_PHRASE.illegal_dispossession };
+  }
+
+  // A disputed bank transaction
+  const BANK_INSTITUTION = /\b(?:bank|banking|atm|account|khata)\b|(?:بینک|اے\s*ٹی\s*ایم|اکاؤنٹ|کھاتہ)/i;
+  const BANK_DEDUCTION = /\b(?:kat\b|kaat|katwaya|kat gaye|kat gye|kat liye|deduct\w*|debit\w*|cut\b|withdr[ae]w\w*|fraud|unauthori[sz]ed|chargeback)\b|(?:کٹوتی|کٹ\s*(?:گئے|لیے|گیا|لی)|رقم\s*کٹ)/i;
+  if (BANK_INSTITUTION.test(q) && BANK_DEDUCTION.test(q)) {
+    return { ...base, situation: 'bank_fraud_deduction', retrievalQuery: RETRIEVAL_PHRASE.bank_fraud_deduction };
+  }
+
+  // Admission cancellation
+  const ADMISSION_CANCELLATION = /\b(?:admission|dakhla)\b.*\b(?:cancel\w*|mansookh|mansukh|radd|khatam|reject\w*)\b|\b(?:cancel\w*|mansookh|mansukh|radd|khatam|reject\w*)\b.*\b(?:admission|dakhla)\b|(?:داخلہ\s*منسوخ|منسوخ\s*کر|داخلہ\s*رد)/i;
+  if ((parties.includes('university') || parties.includes('student') || /\b(?:university|college|school|dakhla|admission)\b/i.test(q) || /(?:یونیورسٹی|کالج|داخلہ)/.test(q)) && ADMISSION_CANCELLATION.test(q)) {
+    return { ...base, situation: 'admission_cancellation', retrievalQuery: RETRIEVAL_PHRASE.admission_cancellation };
+  }
 
   // A one-word answer to our own either-or question resolves the dispute; the
   // object alone carries the direction, so it must not be re-asked.
@@ -499,7 +530,11 @@ export function bareComplaintClarification(userQuery, activeLang = 'en') {
   if (!COMPLAINT_ACTION.test(q)) return null;
   if (COMPLAINT_SUBJECT.test(q)) return null;
   const roman = activeLang === 'roman_urdu';
+  const urdu = activeLang === 'ur';
+  if (urdu) {
+    return 'شکایت کہاں درج ہوگی، اس کا انحصار اس بات پر ہے کہ شکایت کس معاملے سے متعلق ہے — کوئی جرم یا خطرہ (پولیس / ایف آئی آر)، دکاندار یا سروس کا مسئلہ (کنزیومر کورٹ)، تنخواہ یا نوکری کا تنازع (لیبر کورٹ)، یونیورسٹی یا اسکول کا فیصلہ (ادارہ جاتی محتسب)، بینک اکاؤنٹ یا کٹوتی کا مسئلہ، یا آن لائن فراڈ/ہراسانی (ایف آئی اے سائبر کرائم)۔ براہِ کرم بتائیں: **کیا واقعہ پیش آیا، شکایت کس کے خلاف ہے، اور آپ کس شہر یا صوبے میں ہیں؟**';
+  }
   return roman
-    ? 'Shikayat kahan darj hogi, yeh is baat par depend karta hai ke shikayat kis cheez ke baare mein hai — koi jurm ya jaan ka khatra (police/FIR), dukandar ya service ka masla (consumer forum), tankhwa ya naukri (Labour Court), university/school ka faisla (institutional grievance), bank ka charge (Banking Mohtasib), ya online jali profile (FIA cybercrime). Baraye meharbani bataayein: **kya hua, shikayat kis ke khilaf hai, aur aap kis shehar ya province mein hain?** Phir main sahi forum, dastavez aur agla qadam bata dunga — bina kisi andaaze ke.'
-    : 'Where a complaint goes depends entirely on what it is about — a crime or a threat to safety (police / FIR), a trader or service problem (consumer forum), withheld wages or a job dispute (Labour Court), a university or school decision (institutional grievance or Ombudsperson), a bank charge (Banking Mohtasib), or online impersonation (FIA cybercrime). Please tell me **what happened, who the complaint is against, and your city or province** — then I will name the correct forum, the document to file, and the next step, without guessing.';
+    ? 'Shikayat kahan darj hogi, yeh is baat par depend karta hai ke shikayat kis cheez ke baare mein hai — koi jurm ya jaan ka khatra (police/FIR), dukandar ya service ka masla (consumer forum), tankhwa ya naukri (Labour Court), university/school ka faisla (institutional grievance), bank account ya deduction ka masla, ya online jali profile (FIA cybercrime). Baraye meharbani bataayein: **kya hua, shikayat kis ke khilaf hai, aur aap kis shehar ya province mein hain?** Phir main sahi forum, dastavez aur agla qadam bata dunga — bina kisi andaaze ke.'
+    : 'Where a complaint goes depends entirely on what it is about — a crime or a threat to safety (police / FIR), a trader or service problem (consumer forum), withheld wages or a job dispute (Labour Court), a university or school decision (institutional grievance or Ombudsperson), a bank account or charge dispute, or online impersonation (FIA cybercrime). Please tell me **what happened, who the complaint is against, and your city or province** — then I will identify the relevant area and ask for details before naming a route.';
 }

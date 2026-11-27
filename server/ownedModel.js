@@ -214,8 +214,8 @@ function isBankDeductionAsk(query) {
   // composer and was answered by the "no company may carry on banking business"
   // provision — a licensing clause, not the citizen's dispute.
   const bankCue = /\b(bank|banking|account)\b/i.test(q) || /(بینک|اکاؤنٹ)/.test(q);
-  const debitCue = /\b(deduct\w*|debit\w*|wrongful\w*|unauthori[sz]ed|dispute\w*|reversal|revers(?:e|ed)|refund\w*|not\s+(?:return|refund)\w*|wapas|wapis|wapass|waapas|kaat\w*)\b/i.test(q)
-    || /(کاٹ|کٹ\s*لی|اجازت\s*کے\s*بغیر|واپس)/.test(q);
+  const debitCue = /\b(deduct\w*|debit\w*|wrongful\w*|unauthori[sz]ed|dispute\w*|reversal|revers(?:e|ed)|refund\w*|not\s+(?:return|refund)\w*|wapas|wapis|wapass|waapas|kaat\w*|kat\b|kat\w*|cut\b)\b/i.test(q)
+    || /(کاٹ|کٹ|کٹوتی|اجازت\s*کے\s*بغیر|واپس)/.test(q);
   return bankCue && debitCue
     || (bankCue && /\b(nahi\s+(?:kiye|kiya|diya|di|deti|deta)|not\s+paid|withheld|rok\w*)\b/i.test(q));
 }
@@ -986,7 +986,7 @@ function onTopicWindow(body, query, maxSentences = 2) {
 }
 
 function recordLead(chunk, maxSentences = 2, maxChars = 520, query = null) {
-  const body = recordBody(chunk);
+  const body = recordBodyForQuery(chunk, query);
   if (body.replace(/[^A-Za-z\u0600-\u06FF]/g, '').length < 45) return '';
   // A block that never ends a sentence is a layout listing — a table of column
   // values or a publication index — not a rule stated in words. Named as a
@@ -1015,10 +1015,19 @@ function hasSubstance(text, minAlpha = 30) {
   return String(text || '').replace(/[^A-Za-z\u0600-\u06FF]/g, '').length >= minAlpha;
 }
 
+function recordBodyForQuery(chunk, query) {
+  const body = recordBody(chunk);
+  const asksAboutAppeal = /\bappeal\w*\b|اپیل/i.test(String(query || ''));
+  if (!isBankDeductionAsk(query) || asksAboutAppeal) return body;
+  return splitSentences(body)
+    .filter(sentence => !(/\bappeal\w*\b|اپیل/i.test(sentence) && /\b\d+\s*days?\b|\d+\s*دن/i.test(sentence)))
+    .join(' ');
+}
+
 /** What the SAME record says after the part already quoted — a record is only
  *  finished with once it has nothing left to give. */
 function recordContinuation(chunk, shown, maxSentences = 2, maxChars = 520, query = null) {
-  const body = recordBody(chunk);
+  const body = recordBodyForQuery(chunk, query);
   if (!body) return '';
   const parts = splitSentences(body);
   const shownNorm = norm(shown);
@@ -1225,6 +1234,7 @@ function topicFromChunk(chunk) {
 
   // Skip case law chunks for topic labels
   if (/^case_/i.test(key) || /judg|precedent/i.test(String(chunk.documentType || ''))) return null;
+  if (/\b(?:crl\b|misc\b|w\.?p\b|pld\b|scmr\b|clc\b|mld\b|ykr\b)\b|^case\s*:/i.test(title)) return null;
 
   // Clean up title for display
   if (title && title.length > 5 && title.length < 100) {
@@ -1249,21 +1259,6 @@ function synthesizePlainAnswer(query, chunks, domain, isRoman, isUrdu = false) {
   const topicChunks = onSubject.length ? onSubject : chunks;
   const topics = topicChunks.map(topicFromChunk).filter(Boolean);
   const uniqueTopics = [...new Set(topics)];
-
-  // A disputed debit is answered by the banking route in the reader's own
-  // language. The record that carries it is often a table of State Bank
-  // functions, which is not quotable prose, so a Roman or Urdu answer began at
-  // the law heading with no explanation at all — headings without the legal
-  // explanation they introduce.
-  if (domain === 'banking' && isBankDeductionAsk(query)) {
-    if (isUrdu) {
-      return 'کسی ایسی رقم کا معاملہ جو بینک نے آپ کی اجازت کے بغیر کاٹی ہو یا واپس نہ کی ہو، پہلے بینک ہی کا معاملہ ہوتا ہے: بینک کے شکایت دفتر کو تحریری شکایت دیں اور شکایت نمبر سنبھال کر رکھیں۔ اگر بینک حل نہ کرے تو مستند ریکارڈ دو راستے بتاتے ہیں — بینک کے خلاف صارف شکایت کے لیے بینکنگ محتسب (Banking Mohtasib)، اور بڑے مالی تنازعات کے لیے بینکنگ کورٹ۔ بینک کے اندر کی مرحلہ وار شکایت کا طریقہ ریکارڈ میں موجود نہیں، اس لیے کسی مہلت پر بھروسا کرنے سے پہلے بینک کے شکایت دفتر سے موجودہ طریقہ تصدیق کریں۔';
-    }
-    if (isRoman) {
-      return 'Kisi aisi raqam ka mamla jo bank ne aap ki ijazat ke baghair kaati ho ya wapas na ki ho, pehle bank hi ka mamla hota hai: bank ke complaint office ko likhit shikayat dein aur complaint number sambhal kar rakhein. Agar bank hal na kare to mustanad records do raaste batate hain — bank ke khilaf consumer shikayat ke liye Banking Mohtasib, aur bare maali tanazaon ke liye Banking Court. Bank ke andar ki marhala-war shikayat ka tareeqa record mein maujood nahi, is liye kisi deadline par bharosa karne se pehle bank ke complaint office se maujooda tareeqa tasdeeq karein.';
-    }
-    return 'Money the bank has taken from your account without your authority, or has not returned, is first a dispute with the bank itself: put the complaint in writing to the bank\'s own complaint office and keep the complaint number. If the bank does not resolve it, the verified records name two routes — a complaint to the Banking Mohtasib for consumer grievances against a bank, and the Banking Court for larger financial disputes. The records do not publish the bank\'s internal step-by-step complaint process, so confirm the current procedure with the bank before relying on any deadline.';
-  }
 
   if (isUrdu) {
     return synthesizeUrduAnswer(query, intent, uniqueTopics, domain, chunks);
@@ -1649,9 +1644,7 @@ function synthesizeUrduAnswer(query, intent, topics, domain, chunks) {
       return buildPreArrestBailSynthesis(query, chunks, 'ur');
 
     case 'police-fir': {
-      const has22A = (chunks || []).some(c => /^22A$/i.test(String(c?.key || '')) || /FIR_REFUSAL/i.test(String(c?.key || '')));
-      const isRefusal = /انکار|درج\s*نہیں|منع|refus|not\s+register/i.test(String(query || ''));
-      if (isRefusal && has22A) {
+      if (isFirRefusalQuery(query) && hasFirRefusalProcedureEvidence(chunks)) {
         return 'مستند ریکارڈ کے مطابق، اگر پولیس قابلِ دست اندازی جرم کی FIR درج کرنے سے انکار کرے تو آپ SHO کو تحریری درخواست دے کر کاپی رکھ سکتے ہیں، SP/DSP کو شکایت بھیج سکتے ہیں، اور ضابطہ فوجداری کی دفعہ 22A کے تحت جسٹس آف پیس (سیشنز جج) کو FIR درج کرنے کی ہدایت کے لیے درخواست دائر کر سکتے ہیں۔';
       }
       return '';
@@ -1719,9 +1712,7 @@ function synthesizeRomanAnswer(query, intent, topics, domain, chunks) {
       return buildPreArrestBailSynthesis(query, chunks, 'roman');
 
     case 'police-fir': {
-      const has22A = (chunks || []).some(c => /^22A$/i.test(String(c?.key || '')) || /FIR_REFUSAL/i.test(String(c?.key || '')));
-      const isRefusal = /\b(refus\w*|deni\w*|not\s+register\w*|inkaa?r|inakar|mana|darj\s+(?:nahi|nhi|na)|register\s+(?:nahi|nhi|na))\b/i.test(String(query || ''));
-      if (isRefusal && has22A) {
+      if (isFirRefusalQuery(query) && hasFirRefusalProcedureEvidence(chunks)) {
         return `Verified records ke mutabiq, agar police cognizable offence ki FIR darj karne se inkaar kare to aap SHO ko tehreeri darkhwast de kar receipt/copy rakhein, SP ya DSP ko shikayat bhejein, aur CrPC ki Section 22-A (ex-officio Justice of the Peace / Sessions Judge) ke samne FIR darj karwane ki hidayat ke liye darkhwast dair kar sakte hain.`;
       }
       return '';
@@ -2219,11 +2210,89 @@ const GUIDANCE = {
       ],
       followUp: 'اپنا صوبہ، کتنے مہینوں کی تنخواہ باقی ہے، اور تحریری معاہدہ ہے یا نہیں — بتا دیں تو میں بتاؤں گا کہ مطالبہ کہاں جائے گا۔'
     }
-  }
+  },
 };
 
 const WOMEN_BROAD_RE = /(khawateen|khawateen\s+ke\s+huqooq|women'?s\s+rights|rights\s+of\s+women|خواتین|عورت|عورتوں)/i;
 const WOMEN_SPECIFIC_RE = /\b(inheritance|wirasat|marriage|nikah|divorce|talaq|khula|maintenance|nafaqa|domestic|violence|custody|harass\w*|workplace|job|property|jaidad|dowry|jahez|acid)\b|وراثت|شادی|طلاق|خلع|نفقہ|گھریلو|تشدد|حراست|ہراسانی|جائیداد|جہیز/i;
+
+function isFirRefusalQuery(query) {
+  const q = String(query || '');
+  const hasFirContext = /\bfir\b|first information report|ایف\s*آئی\s*آر/i.test(q);
+  const refusesRegistration = /\b(?:refus\w*|deni\w*|declin\w*|fail\w*)\b[^.!?]{0,60}\b(?:register|lodge|file|record)\w*\b|\b(?:not|never|don['’]?t|doesn['’]?t|didn['’]?t)\s+(?:register|lodge|file|record)\w*\b|\b(?:register|lodge|file|record)\w*\s+(?:not|never|nahi|nhi|na)\b|\bnot\s+registered\b|\b(?:darj|register)\s+karne\s+se\s+inkar\b|\b(?:darj|register)\s+(?:nahi|nhi|na)\b/i.test(q)
+    || /\b(?:FIR|first information report)\b[^.!?]{0,50}\b(?:refus\w*|deni\w*|declin\w*|inkaa?r|inakar|mana)\b|\b(?:refus\w*|deni\w*|declin\w*|inkaa?r|inakar|mana)\b[^.!?]{0,50}\b(?:FIR|first information report)\b/i.test(q)
+    || /(?:ایف\s*آئی\s*آر|FIR)[^.!?]{0,50}(?:درج\s*نہیں|انکار|منع)|(?:درج\s*نہیں|انکار|منع)[^.!?]{0,50}(?:ایف\s*آئی\s*آر|FIR)|(?:ایف\s*آئی\s*آر|FIR)[^.!?]{0,60}درج[^.!?]{0,60}(?:انکار|منع)/i.test(q);
+  return hasFirContext && refusesRegistration;
+}
+
+function isNonFirPoliceComplaintRefusalQuery(query) {
+  const q = String(query || '');
+  const hasFirContext = /\bfir\b|first information report|ایف\s*آئی\s*آر/i.test(q);
+  const hasPoliceContext = /\b(?:police|thana|thaney?|sho|chowki)\b|(?:پولیس|تھانہ)/i.test(q);
+  const hasComplaintContext = /\b(?:complaint|shikayat|report)\b|(?:شکایت|درخواست)/i.test(q);
+  const hasRefusal = /\b(?:refus\w*|reject\w*|declin\w*|deny|denied|not|never|didn['’]?t|doesn['’]?t|don['’]?t|won['’]?t|inkar|inakar|mana|nahi|nahin|nhi)\b|(?:انکار|منع|نہیں)/i.test(q);
+  return !hasFirContext && hasPoliceContext && hasComplaintContext && hasRefusal;
+}
+
+function hasFirRefusalProcedureEvidence(records) {
+  const refusalRecords = (records || []).filter(c => {
+    const identity = `${c?.key || ''} ${c?.docId || ''} ${c?.title || ''}`;
+    const text = String(c?.text || '');
+    return /FIR[_\s-]*REFUSAL|WORKFLOW[_\s-]*FIR[_\s-]*REFUSAL/i.test(identity)
+      || /\brefus\w*[^.!?]{0,100}\bFIR\b|\bFIR\b[^.!?]{0,100}\brefus\w*/i.test(text);
+  });
+  const text = refusalRecords.map(c => String(c?.text || '')).join('\n');
+  const hasShoApplication = /\bwritten\s+(?:application|complaint)\b[^.!?]{0,100}\bSHO\b/i.test(text);
+  const hasPoliceEscalation = /\bSP\s*\/\s*(?:DSP|SSP)\b|\bSuperintendent\s+of\s+Police\b/i.test(text);
+  const hasJusticeOfPeaceRoute = /\b22[-\s]?A\b/i.test(text)
+    && /Justice\s+of\s+Peace|Sessions\s+Judge/i.test(text)
+    && /\b(?:direct\w*|direction)\b[^.!?]{0,100}\b(?:SHO|register\w*|FIR)\b/i.test(text);
+  return hasShoApplication && hasPoliceEscalation && hasJusticeOfPeaceRoute;
+}
+
+function gcuhProvisionalCancellationRule(records, userQuery) {
+  const q = String(userQuery || '');
+  const namesGcuh = /\b(?:GCUH|GCU[\s-]*Hyderabad|Government\s+College\s+University\s+Hyderabad|GC\s+University\s+Hyderabad)\b/i.test(q)
+    || /جی\s*سی\s*یو\s*حیدرآباد|گورنمنٹ\s*کالج\s*یونیورسٹی\s*حیدرآباد/.test(q);
+  if (!namesGcuh) return null;
+  return (records || []).find(c => {
+    const identity = `${c?.docId || ''} ${c?.key || ''} ${c?.title || ''} ${c?.chunkTitle || ''}`;
+    const text = String(c?.text || '');
+    const isGcuhRecord = /\bGCU[\s-]*Hyderabad\b|\bGovernment\s+College\s+University\s+Hyderabad\b|\bGC\s+University\s+Hyderabad\b|\bGCUH(?:\b|_)/i.test(identity);
+    const statesProvisionalRule = /cancel\w*[^.!?]{0,140}\bprovisional admission\b[^.!?]{0,180}\bwithout\s+(?:issuing\s+)?prior notice\b/i.test(text);
+    return isGcuhRecord && statesProvisionalRule ? c : false;
+  }) || null;
+}
+
+function propertyPossessionScenario(query) {
+  const q = String(query || '');
+  const propertyContext = /\b(?:land|plot|property|real\s+estate|boundary|fence|neighbou?r|yard|house|zameen|jaidad|qabza|kabza)\b|(?:زمین|جائیداد|حد\s*بندی|باڑ|پڑوسی|قبضہ|قبضے)/i.test(q);
+  if (!propertyContext) return null;
+  const hasActualTakeover = /\b(?:took\s+over|taken\s+over|already\s+occupied|illegally\s+occupied|unlawfully\s+occupied|have\s+occupied|has\s+occupied|occupied\s+(?:my|our|the)\b|seized|grabbed|been\s+dispossessed|was\s+dispossessed|were\s+dispossessed|dispossessed\s+(?:me|us|him|her|them|from)|locked\s+(?:me|us)\s+out|forced\s+(?:me|us)\s+out|took\s+possession|taken\s+possession)\b|qabza\s+(?:kar\s+liya|kr\s+liya|ho\s+gaya|kar\s+lia|kr\s+lia|jama\s+liya)|قبضہ\s*(?:کر\s*(?:لیا|چکا|لئے)|ہو\s*گیا)|بے\s*دخل\s*(?:کر\s*دیا|ہو\s*گیا)/i.test(q);
+  if (hasActualTakeover) return 'actual';
+  if (/\b(?:threat\w*|about\s+to\s+take|trying\s+to\s+(?:take|occup\w*|grab)|attempt\w*\s+to\s+(?:take|occup\w*|grab))\b|dhamki|(?:دھمکی)/i.test(q)) return 'threatened';
+  if (/\b(?:encroach\w*|trespass\w*|boundary|fence|property\s+line|cross(?:ed|es)?\s+(?:into|over)|enter\w*[^.!?]{0,40}without\s+permission|walk\w*\s+across)\b|(?:تجاوز|حد\s*بندی|باڑ|سرحد)/i.test(q)) return 'boundary';
+  if (/\b(?:qabza|kabza|illegal\s+possession|dispossess\w*|land\s+grab\w*)\b|(?:قبضہ|قبضے|ناجائز\s*قبضہ)/i.test(q)) return 'unclear';
+  return null;
+}
+
+function propertyScenarioEvidence(scenario, records) {
+  const text = (records || []).map(c => `${c?.key || ''} ${c?.title || ''} ${c?.chunkTitle || ''} ${c?.text || ''}`).join('\n');
+  if (scenario === 'actual') return /\b(?:recover(?:y|ing)?\s+(?:of\s+)?(?:specific\s+)?immovable\s+property|suit\s+for\s+possession|wrongfully\s+dispossessed|if\s+dispossessed)\b/i.test(text);
+  if (scenario === 'threatened') return /\b(?:threatens?\s+to\s+dispossess|threatened\s+dispossession|temporary\s+injunction|quia\s+timet)\b/i.test(text);
+  if (scenario === 'boundary') return /\b(?:encroach\w*|property\s+boundary|boundary\s+dispute|property\s+line|trespass)\b/i.test(text);
+  return false;
+}
+
+function propertyEvidenceGap(language) {
+  if (language === 'ur') {
+    return 'دستیاب پاکستانی ریکارڈ ان مخصوص حقائق کے لیے قانونی طریقہ ثابت نہیں کرتا۔ براہِ کرم واضح کریں کہ آیا کسی نے بالفعل قبضہ لے لیا ہے، صرف قبضے کی دھمکی دی ہے، یا آپ کے قبضے میں رہتے ہوئے حد سے تجاوز ہوا ہے؛ شہر/صوبہ اور ملکیت یا قبضے کے متعلقہ کاغذات بھی بتائیں۔';
+  }
+  if (language === 'roman_urdu') {
+    return 'Retrieved Pakistani record in specific facts ke liye legal route establish nahi karta. Bara-e-karam wazeh karein ke kisi ne waqai qabza le liya hai, sirf qabzay ki dhamki di hai, ya aap ke qabzay mein rehte hue boundary cross hui hai; shehar/province aur ownership ya possession ke relevant documents bhi batayein.';
+  }
+  return 'The retrieved Pakistani records do not establish a legal route for these specific facts. Please clarify whether possession has actually been taken, there is only a threat, or a boundary was crossed while you remain in possession; also share the city/province and relevant ownership or possession documents.';
+}
 
 function guidanceKey(query, situation = null, domain = null) {
   const q = String(query || '');
@@ -2257,12 +2326,18 @@ function guidanceKey(query, situation = null, domain = null) {
   // specific HEC rule, policy, or circular says so retrieved policy text leads.
   const asksSpecificHecRule = /\b(hec\s+(?:ka\s+)?(?:kya\s+)?(?:rule|policy|circular)|what\s+does\s+the\s+hec|refund\s+amount)\b/i.test(q);
   if (situation === 'fee_refund') return asksSpecificHecRule ? null : 'student-refund';
+  const hasCyberContext = /(cyber|blackmail|dhamki|tasveer|tasvir|photo|picture|image|profile|hack|facebook|whatsapp|instagram|سائبر|بلیک میل|تصویر|تصاویر)/i.test(q);
+  if (situation === 'illegal_dispossession') return null;
+  if (situation === 'admission_cancellation') return 'admission-cancellation';
+  if (situation === 'fir_refusal' && isFirRefusalQuery(q)) return null;
+
   // A disputed bank/ATM debit is answered from the banking records, not from the
   // cyber lead: "ijazat ke baghair" describes the unauthorised deduction, and no
   // online medium is named. Cyber guidance still applies when one is.
   if (/\b(bank|banking|atm|debit|transaction)\b/i.test(q)
     && /\b(deduct\w*|debit\w*|kaat|kat|withdr\w*|unauthori[sz]ed|transaction|balance|refund|reversal)\b/i.test(q)
-    && !/(cyber|blackmail|dhamki|tasveer|tasvir|photo|picture|image|profile|hack|facebook|whatsapp|instagram|سائبر|بلیک میل|تصویر|تصاویر)/i.test(q)) return null;
+    && !hasCyberContext) return null;
+  if ((/\b(?:admission|dakhla)\b/i.test(q) || /(?:داخلہ)/.test(q)) && (/\b(?:cancel\w*|mansookh|mansukh|radd|khatam)\b/i.test(q) || /(?:منسوخ|رد)/.test(q))) return 'admission-cancellation';
   if (WOMEN_BROAD_RE.test(q) && !WOMEN_SPECIFIC_RE.test(q)) return 'women-rights';
   // Broad "…Rights" topics are overviews, never one aspect of the topic.
   if (/\b(tenant|tenants|renter|renters|landlord|landlords)\s+rights\b|kiray(?:a|e|edar)\s+(?:ke\s+)?huqooq|کرایہ\s*دار\s*کے\s*حقوق|مکان\s*مالک\s*کے\s*حقوق/i.test(q)) return 'tenancy-broad';
@@ -2282,13 +2357,10 @@ function guidanceKey(query, situation = null, domain = null) {
     const alsoCustodyOrOther = /\b(custody|hizanat|child|children|minor|bacha|bachon|maintenance|nafaqa|kharcha|dowry|jahez)\b|حضانت|بچوں|نفقہ|جہیز/i.test(q);
     return alsoCustodyOrOther ? null : 'khula';
   }
-  // Ordinary FIR registration uses police-fir guidance; police REFUSAL to
-  // register an FIR must let retrieved Section 22-A / FIR_REFUSAL_REMEDY records
-  // drive the answer directly.
-  if (/(\bfir\b|first information report|police complaint|ایف\s*آئی\s*آر|تھانہ|تھانے)/i.test(q)) {
-    const isFirRefusal = /\b(refus\w*|deni\w*|not\s+register\w*|inkaa?r|inakar|mana|darj\s+(?:nahi|nhi|na)|register\s+(?:nahi|nhi|na))\b/i.test(q)
-      || /انکار|درج\s*نہیں|منع/.test(q);
-    return isFirRefusal ? null : 'police-fir';
+  // Static police guidance is only for an explicitly named FIR; generic police
+  // complaints must not inherit FIR-specific procedure.
+  if (/\bfir\b|first information report|ایف\s*آئی\s*آر/i.test(q)) {
+    return isFirRefusalQuery(q) ? null : 'police-fir';
   }
   if (/(harass|ہراساں|ہراسانی|pareshan)/i.test(q)) return 'harassment';
   // Salary before tenancy: "company ne salary nahi di" names its own payer.
@@ -2406,6 +2478,21 @@ function trimAnsweredFollowUp(followUp, query) {
 }
 
 function naturalGuidance(key, lang, ctx = {}) {
+  if (key === 'admission-cancellation') {
+    const rule = ctx.admissionCancellationRule;
+    if (!rule) return null;
+    const followUp = lang === 'ur'
+      ? 'منسوخی کی وجہ اور متعلقہ تحریری فیصلہ شیئر کریں تاکہ دستیاب ریکارڈ سے اس کا تقابل کیا جا سکے۔'
+      : lang === 'roman'
+        ? 'Cancellation ki wajah aur likhi hui decision share karein taake uska available record se muqabla kiya ja sake.'
+        : 'Share the stated reason and written decision so it can be compared with the available record.';
+    const lead = lang === 'ur'
+      ? 'GCU حیدرآباد کی 2026 کی تیسری جنرل میرٹ لسٹ کی ہدایات کہتی ہیں کہ عارضی انتخاب امیدوار کی فراہم کردہ معلومات پر ہوتا ہے، غلطی یا تضاد ملنے پر داخلہ منسوخ ہو سکتا ہے، اور یونیورسٹی عارضی داخلہ پیشگی نوٹس کے بغیر منسوخ کرنے کا حق محفوظ رکھتی ہے۔ یہ اسی مخصوص داخلہ فہرست کی ادارہ جاتی ہدایت ہے؛ اس سے ہر پاکستانی یونیورسٹی کے لیے عمومی قانونی اصول یا آپ کے معاملے میں اس شرط کے اطلاق کا فیصلہ ثابت نہیں ہوتا۔'
+      : lang === 'roman'
+        ? 'GCU Hyderabad ki 2026 ki teesri General Merit List instructions kehti hain ke provisional selection candidate ki di hui maloomat par hoti hai, ghalati ya discrepancy milne par admission cancel ho sakta hai, aur university provisional admission pehle notice diye baghair cancel karne ka haq rakhti hai. Yeh usi specific admission list ki institutional instruction hai; is se har Pakistani university ke liye general legal rule ya aap ke case mein is shart ka laagu hona sabit nahi hota.'
+        : 'GCU Hyderabad’s 2026 third General Merit List instructions say provisional selection is based on information supplied by the candidate, may be cancelled if errors or discrepancies are found, and reserve the university’s right to cancel provisional admission without prior notice. This is an institution-specific instruction in that admission list; it does not establish a general rule for every Pakistani university or decide whether those conditions apply to your case.';
+    return { lead, steps: [], followUp };
+  }
   if (key === 'tenancy-eviction') {
     const block = GUIDANCE['tenancy-eviction'];
     const base = block && (block[lang] || block.en);
@@ -2909,7 +2996,45 @@ function dropRepeatedLines(block, composed) {
  * @returns {string} markdown answer (empty string if there is nothing to ground on)
  */
 export function composeOwnedModelAnswer(userQuery, chunks, activeLang = 'en', domain = 'general-legal', answerLevel = 'beginner', evidence = null) {
+  const propertyIncidentKind = propertyPossessionScenario(userQuery);
+  if (propertyIncidentKind) {
+    const queryNamesLandGrabbers = /\b(?:land\s+grabbers?|qabza\s+mafia)\b|قبضہ\s*مافیا/i.test(String(userQuery || ''));
+    const canUseIdaProcedure = propertyIncidentKind === 'actual'
+      && queryNamesLandGrabbers
+      && (chunks || []).some(c => /Illegal Dispossession Act 2005/i.test(String(c?.text || ''))
+        && /\b(?:if\s+dispossessed|illegally\s+dispossessed)\b/i.test(String(c?.text || '')));
+    chunks = (chunks || []).filter(c => {
+      const text = `${c?.key || ''} ${c?.title || ''} ${c?.chunkTitle || ''} ${c?.text || ''}`;
+      if (propertyIncidentKind === 'actual') {
+        return /\b(?:recover(?:y|ing)?\s+(?:of\s+)?(?:specific\s+)?immovable\s+property|suit\s+for\s+possession|wrongfully\s+dispossessed|if\s+dispossessed)\b/i.test(text)
+          && (canUseIdaProcedure || !/Illegal Dispossession Act 2005|Sessions Court[^.]{0,100}(?:complaint|application)|direct complaint[^.]{0,100}Sessions Court|Qabza Mafia/i.test(text));
+      }
+      if (propertyIncidentKind === 'threatened') {
+        return /\b(?:threatens?\s+to\s+dispossess|threatened\s+dispossession|temporary\s+injunction|quia\s+timet)\b/i.test(text)
+          && !/Illegal Dispossession Act 2005|Sessions Court|Qabza Mafia/i.test(text);
+      }
+      if (propertyIncidentKind === 'boundary') {
+        return /\b(?:encroach\w*|property\s+boundary|boundary\s+dispute|property\s+line|trespass)\b/i.test(text);
+      }
+      return false;
+    });
+    if (propertyIncidentKind === 'threatened') {
+      const directThreatInjunction = chunks.filter(c =>
+        /\b(?:threatens?\s+to\s+dispossess|threatened\s+dispossession|temporary\s+injunction)\b/i.test(`${c?.title || ''} ${c?.text || ''}`));
+      if (directThreatInjunction.length > 0) chunks = directThreatInjunction;
+    }
+    if (!propertyScenarioEvidence(propertyIncidentKind, chunks)) return propertyEvidenceGap(activeLang);
+  }
   if (!chunks || chunks.length === 0) return '';
+  if (isNonFirPoliceComplaintRefusalQuery(userQuery)) {
+    if (activeLang === 'ur') {
+      return 'کیا آپ پولیس سے ایف آئی آر درج کرنے کی بات کر رہے ہیں یا کسی دوسری شکایت کی؟ براہِ کرم واضح کریں کہ آپ کس نوعیت کی شکایت درج کرانا چاہتے ہیں۔';
+    }
+    if (activeLang === 'roman_urdu') {
+      return 'Kya aap police se FIR darj karwane ki baat kar rahe hain ya kisi aur shikayat ki? Bara-e-karam wazeh karein ke aap kis qisam ki shikayat darj karwana chahte hain.';
+    }
+    return 'Do you mean that the police refused to register an FIR, or a different kind of complaint? Please clarify what type of complaint you tried to make.';
+  }
   // The user's explicit depth request outranks the stored answer level: asking
   // for a short answer must shorten an advanced profile, and asking for detail
   // must expand a beginner one. Neither changes what counts as evidence.
@@ -3099,6 +3224,8 @@ export function composeOwnedModelAnswer(userQuery, chunks, activeLang = 'en', do
   // the jurisdiction being answered. The national layer stays in
   // "Law that may apply", labelled; it does not become this answer's procedure.
   const grounded = support.filter(c => sameJurisdiction(c, answerRecord));
+  const isFirRefusalAsk = isFirRefusalQuery(userQuery);
+  const hasRefusalProcedure = hasFirRefusalProcedureEvidence(grounded);
   const out = [];
   const push = (label, body) => { if (body && String(body).trim()) out.push(`**${label}**\n${String(body).trim()}`); };
   const hasProcedure = focus.some(c => /PROCEDURE|WORKFLOW|_STAGES|_PROCESS|_STEPS|MARAHIL/i.test(String(c.key || '')));
@@ -3117,8 +3244,17 @@ export function composeOwnedModelAnswer(userQuery, chunks, activeLang = 'en', do
   const aScope = deriveChunkScope(answerRecord);
   const askedHere = (evidence && evidence.scope && evidence.scope.asked) || detectQueryScope(userQuery);
   const userNamedPlace = Boolean(askedHere && (askedHere.city || askedHere.province || askedHere.institutionNamed));
+  const isAdmissionCancellationAsk = naturalKey === 'admission-cancellation';
+  const admissionCancellationRule = isAdmissionCancellationAsk
+    ? gcuhProvisionalCancellationRule(focus, userQuery)
+    : null;
   const natural = naturalKey
-    ? naturalGuidance(naturalKey, isUrdu ? 'ur' : (isRoman ? 'roman' : 'en'), { focus, userQuery, domain })
+    ? naturalGuidance(naturalKey, isUrdu ? 'ur' : (isRoman ? 'roman' : 'en'), {
+        focus,
+        userQuery,
+        domain,
+        admissionCancellationRule,
+      })
     : null;
   // When using province-neutral natural guidance on a query that named no
   // city/province/institution (e.g. R4, M3), do not stamp an unasked single-
@@ -3141,8 +3277,9 @@ export function composeOwnedModelAnswer(userQuery, chunks, activeLang = 'en', do
       || ((queryIntent === 'discipline' || isWithheldResultDueProcessAsk) ? buildDisciplineSynthesis(userQuery, focus, langKey) : '')
       || buildAcademicGrievanceSynthesis(userQuery, focus, langKey, domain))
     : '';
+  const synthesisRecords = domain === 'banking' ? grounded : focus;
   const synthesis = groundedExplanation
-    || clipSentences(synthesizePlainAnswer(userQuery, focus, domain, isRoman, isUrdu), lvl.answerSentences, lvl.answerChars);
+    || clipSentences(synthesizePlainAnswer(userQuery, synthesisRecords, domain, isRoman, isUrdu), lvl.answerSentences, lvl.answerChars);
   // Roman Urdu quotes one bounded clause, not the paragraph it sits in — the same
   // ceiling the "says" part already uses. Quoting nothing left the Roman answer
   // with only topic titles, so a citizen reporting a deduction from an 8171
@@ -3171,6 +3308,28 @@ export function composeOwnedModelAnswer(userQuery, chunks, activeLang = 'en', do
         ? (romanPrefersSynthesis ? synthesis : (romanQuoteLead || synthesis))
         : recordLead(answerRecord, lvl.answerSentences, lvl.answerChars, userQuery);
   let directAnswer = (natural && natural.lead) || lead || synthesis;
+  if (isAdmissionCancellationAsk) {
+    const admissionEvidenceNote = admissionCancellationRule
+      ? (isUrdu
+        ? 'یہ مخصوص دستاویز عمومی پاکستانی قانونی نوٹس/سماعت کے اصول یا آپ کے کیس کی اپیل کے راستے کو ثابت نہیں کرتی۔'
+        : isRoman
+          ? 'Yeh specific document kisi aam Pakistani qanooni notice/hearing rule ya aap ke case ke appeal route ko establish nahi karti.'
+          : 'This specific document does not establish a general Pakistani-law notice or hearing rule or the appeal route for your case.')
+      : (isUrdu
+        ? 'بازیافت شدہ ریکارڈ یہ ثابت نہیں کرتا کہ متعلقہ ادارے کو اس منسوخی سے پہلے نوٹس یا سماعت دینی تھی یا کون سا اپیل کا راستہ لاگو ہوتا ہے؛ اس لیے یہاں کوئی عمومی قانونی اصول فرض نہیں کیا جا رہا۔'
+        : isRoman
+          ? 'Retrieved record yeh establish nahi karta ke idaray ko cancellation se pehle notice ya hearing deni thi ya kaunsa appeal route laagu hota hai; is liye koi aam qanooni rule assume nahi kiya ja raha.'
+          : 'The retrieved records do not establish whether the institution had to provide notice or a hearing before this cancellation, or which appeal route applies; no general legal rule is being assumed.');
+    directAnswer = directAnswer ? `${directAnswer}\n\n${admissionEvidenceNote}` : admissionEvidenceNote;
+  }
+  if (isFirRefusalAsk && !hasRefusalProcedure) {
+    const firEvidenceNote = isUrdu
+      ? 'بازیافت شدہ پاکستانی قانونی ریکارڈ اس معاملے میں ایف آئی آر درج کرنے سے انکار کا مکمل طریقہ ثابت نہیں کرتا؛ معاون ماخذ کے بغیر کوئی عدالتی remedy یا دائر کرنے کا راستہ بیان نہیں کیا جا رہا۔'
+      : isRoman
+        ? 'Retrieved Pakistani qanooni records is mamlay mein FIR darj karne se inkaar ka mukammal procedure establish nahi karte; supporting source ke baghair koi court remedy ya filing route nahi bataya ja raha.'
+        : 'The retrieved Pakistani legal records do not establish a complete procedure for this FIR refusal; no court remedy or filing route is asserted without supporting evidence.';
+    directAnswer = directAnswer ? `${directAnswer}\n\n${firEvidenceNote}` : firEvidenceNote;
+  }
   const followUp = natural ? trimAnsweredFollowUp(natural.followUp, userQuery) : '';
   if (followUp) directAnswer = `${directAnswer}\n\n${followUp}`;
   if (directAnswer && framing) directAnswer = `${framing}: ${directAnswer}`;
@@ -3211,11 +3370,8 @@ export function composeOwnedModelAnswer(userQuery, chunks, activeLang = 'en', do
   //    One shared generic word ("case", "court") does not make a record about
   //    the thing that was asked, and quoting such a record pastes a different
   //    case's facts into this answer.
-  // A bank-deduction answer already names the forum in its first two sentences.
-  // The generic clause that passes the word tests here is depositor protection
-  // (deposit insurance and account secrecy), which shares "bank" and "account"
-  // with the question but says nothing about disputing a debit; the answer
-  // record's own next sentence (the appeal route) is the useful support.
+  // A bank-deduction answer uses only its selected grounded record; a sibling
+  // can share "bank" and "account" without supporting a route for this dispute.
   const second = !isBankDeductionAsk(userQuery)
     ? (grounded.find(c => c !== answerRecord
         && queryTermHits(userQuery, c) >= 2
@@ -3446,17 +3602,17 @@ export function composeOwnedModelAnswer(userQuery, chunks, activeLang = 'en', do
   // 11. Limitation — every level, unchanged, plus the honest scope gap: where the
   //     corpus holds no record for the layer the user asked about, the answer says
   //     so instead of quietly answering from a wider one.
-  // A bank-deduction dispute is only partly covered: the corpus names the forum
-  // (Banking Court above PKR 500,000) and the channel (the Banking Mohtasib), but
-  // publishes no step-by-step complaint procedure. Say so rather than letting the
-  // depositor-protection clause stand in for an answer about how to dispute.
+  // The limitation may describe what the retrieved material lacks, but must not
+  // introduce a forum or escalation step that the supplied evidence did not support.
   const bankingDisputeGap = !shortStyle && domain === 'banking'
     && /\b(bank|banking|account)\b/i.test(userQuery)
     && /\b(deduct\w*|debit\w*|wrongful\w*|unauthori[sz]ed|dispute\w*|refund\w*|reversal|revers(?:e|ed)|not\s+(?:return|refund)\w*|wapis|kaat\w*)\b/i.test(userQuery)
     && !grounded.some(c => /PROCEDURE|WORKFLOW|_STEPS|_STAGES|_PROCESS/i.test(String(c.key || '')))
-    ? (isRoman
-      ? ' Verified records Banking Court (PKR 500,000 se zyada ke disputes) aur Banking Mohtasib ka zikr karte hain, lekin bank ke andar shikayat darj karne ka step-by-step tareeqa corpus mein nahi hai; taza tareeqa bank ke complaint office aur Mohtasib se tasdeeq karein.'
-      : ' The verified records name the Banking Court (for disputes involving amounts above PKR 500,000) and the Banking Mohtasib for consumer grievances against banks, but they do not publish a step-by-step complaint procedure; confirm the current process with the bank\'s complaint office and the Mohtasib before filing.')
+    ? (isUrdu
+      ? ' بازیافت شدہ ریکارڈ اس کٹوتی پر شکایت کا مرحلہ وار طریقہ نہیں بتاتا۔ متعلقہ معلومات جانچنے کے لیے رقم، ٹرانزیکشن کی تاریخ و تفصیل، بینک اسٹیٹمنٹ اور بینک کا جواب فراہم کریں۔'
+      : isRoman
+        ? ' Retrieved record is deduction ke liye shikayat ka step-by-step tareeqa nahi batata. Mutaliqa maloomat jaanchne ke liye raqam, transaction ki tareekh aur tafseel, bank statement aur bank ka jawab share karein.'
+        : ' The retrieved records do not set out a step-by-step complaint procedure for this deduction. Please share the amount, transaction date and details, a bank statement, and any response from the bank so I can assess which evidence applies.')
     : '';
   const trafficGap = !shortStyle && domain === 'traffic' && !userNamedPlace
     ? (isUrdu

@@ -261,9 +261,9 @@ export class RAGEngine {
     'appeal': 'appeal', 'darkhast': 'application petition',
     'blackmail': 'blackmail extortion', 'dhoka': 'cheating fraud',
     'loot': 'robbery', 'daketi': 'dacoity robbery', 'maarna': 'hurt assault',
-    'dhamkana': 'threaten intimidation', 'FIR': 'FIR first information report',
+    'dhamkana': 'threaten intimidation', 'dhamki': 'threat threaten intimidation', 'FIR': 'FIR first information report',
     'ghar': 'house home residence', 'jaali': 'forgery forged', 'badnami': 'defamation',
-    'paise': 'money fees affordability', 'paisa': 'money fee', 'budget': 'budget affordability',
+    'paise': 'money', 'paisa': 'money', 'budget': 'budget affordability',
     'nikal': 'evict expel eject remove', 'nikala': 'evict expel eject',
     'behn': 'sister family woman', 'bhai': 'brother family',
     'mili': 'received paid got', 'karun': 'do act file', 'krun': 'do act file',
@@ -309,7 +309,13 @@ export class RAGEngine {
     // Education / academic grievance Roman Urdu vocabulary.
     'ustad': 'teacher', 'imtehan': 'examination exam', 'parcha': 'paper exam',
     'dushmani': 'personal grudge bias', 'gusse': 'anger grudge', 'gussa': 'anger grudge',
-    'rechecking': 'rechecking re-evaluation'
+    'rechecking': 'rechecking re-evaluation',
+    // Banking, property and admission terms used by the incoming branch.
+    'qabza': 'possession illegal occupation dispossession grab', 'kabza': 'possession illegal occupation dispossession grab',
+    'kat': 'deduct debit cut', 'kaat': 'deduct debit cut', 'katwaya': 'deducted debited', 'katwaye': 'deducted debited',
+    'dakhla': 'admission', 'mansookh': 'cancelled cancellation', 'mansukh': 'cancelled cancellation', 'radd': 'rejected cancelled',
+    'phasa': 'stuck dispute', 'phase': 'stuck dispute', 'atki': 'stuck withheld', 'atke': 'stuck withheld',
+    'shikayat': 'complaint grievance', 'thane': 'police station', 'thana': 'police station'
   };
 
   // Urdu script → English query translation dictionary
@@ -349,6 +355,7 @@ export class RAGEngine {
     'کالج': 'college',
     'طالب علم': 'student', 'طلباء': 'students', 'طالبان': 'students',
     'فیس': 'fee', 'اسکالرشپ': 'scholarship', 'وظیفہ': 'stipend scholarship',
+    'داخلہ': 'admission', 'عارضی': 'provisional temporary', 'منسوخ': 'cancel cancelled cancellation', 'نوٹس': 'notice',
     'ہاسٹل': 'hostel', 'میٹرک': 'matric', 'انٹر': 'intermediate',
     'پلاجرزم': 'plagiarism', 'پلیجرزم': 'plagiarism',
     'شکایت': 'complaint grievance',
@@ -844,6 +851,14 @@ export class RAGEngine {
       domain = 'family';
       rewrittenQuery = 'domestic violence Protection of Women against Violence Act provincial Domestic Violence Prevention and Protection Act complaint Protection Officer shelter home emergency helpline remedy wife husband';
     }
+    // A land-boundary encroachment/trespass query is a property dispute. Keep
+    // it out of the PPC offence branch unless criminal law is explicitly asked.
+    else if (/\b(?:land|plot|property|boundary|fence|neighbou?r|yard|zameen|jaidad|qabza|kabza)\b/i.test(normalizedQuery)
+        && /\b(?:encroach\w*|trespass\w*)\b/i.test(normalizedQuery)
+        && !/\b(?:criminal|punish\w*|penalt\w*|offence|offense|PPC|section\s+\d+)\b/i.test(normalizedQuery)) {
+      domain = 'civil';
+      rewrittenQuery = 'land boundary encroachment trespass fence over property line possession dispute';
+    }
     // Offence / Punishment queries (CRITICAL - must route to PPC)
     else if (/\b(punish|penalty|saza|offence|offense|crime|theft|steal|rob|robbery|dacoity|murder|kill|qatl|hurt|assault|cheat|fraud|forgery|forge|trespass|mischief|intimidat|threat|dhamki|kidnap|abduct|extort|blackmail|defam|chori|loot|daketi|maar|badnami|rape|zina|burglar\w*|house.?break\w*|break.?in|broke into|raat ko.*chori|ghar.*tod|breach.?trust|entrust\w*|refused.to.(?:return|pay|repay)|has.not.returned|did.not.return)\b/i.test(normalizedQuery)
         // "Fraud" is not a domain. A card/account dispute and a property
@@ -854,7 +869,12 @@ export class RAGEngine {
         && !(/\b(bank|banking|card|atm|account|cheque|sbp|state\s+bank)\b/i.test(normalizedQuery)
           && /\b(fraud|scam|deduct\w*|debit\w*|refund|reversal|unauthori[sz]ed|chargeback)\b/i.test(normalizedQuery))
         && !(/\b(property|plot|land|zameen|builder|flat|registry|mutation|jaidad|double\s*sale)\b/i.test(normalizedQuery)
-          && /\b(fraud|cheat\w*|dhoka|forger\w*|double\s*sale)\b/i.test(normalizedQuery))) {
+          && /\b(fraud|cheat\w*|dhoka|forger\w*|double\s*sale)\b/i.test(normalizedQuery))
+        // Threatened or actual qabza / property dispossession belongs to the
+        // civil property branch unless criminal punishment/PPC is explicitly asked.
+        && !((/\b(property|plot|land|zameen|jaidad|qabza|kabza|house|ghar)\b/i.test(normalizedQuery) || /(زمین|جائیداد|قبضہ|قبضے)/.test(query))
+          && (/\b(qabza|kabza|dispossess\w*|possess\w*|occup\w*|land\s*grab\w*)\b/i.test(normalizedQuery) || /(قبضہ|قبضے|بے\s*دخلی)/.test(query))
+          && !/\b(criminal|punish\w*|penalt\w*|saza|offence|offense|PPC|section\s+\d+|503|506)\b/i.test(normalizedQuery))) {
       domain = 'criminal';
       // Build a more targeted rewrite based on the specific offence mentioned
       const offenceTerms = [];
@@ -906,7 +926,7 @@ export class RAGEngine {
     }
     // Legal Aid / affordability (must run BEFORE the rights branch so
     // "fees ke paise nahi hain" routes to legal aid, not student fee rights)
-    else if ((/\b(aid|free.?lawyer|free.?legal|dlac|helpline|1099|1991|ngo|ombudsman|mohtasib|bait.?ul.?maal|pro.?bono|afford|affordability|garib|poor|madad|mufti|paise|paisa|budget|no money|no budget|nahi hain)\b/i.test(normalizedQuery) || /(مدد|مفت|قانونی\s*امداد)/.test(query))
+    else if ((/\b(aid|free.?lawyer|free.?legal|dlac|helpline|1099|1991|ngo|ombudsman|mohtasib|bait.?ul.?maal|pro.?bono|afford|affordability|garib|ghareeb|poor|madad|mufti|muft|no money|no budget|nahi hain|paise nahi|paisa nahi|bina paise)\b/i.test(normalizedQuery) || /(مدد|مفت|قانونی\s*امداد)/.test(query))
         && !/\b(university|school|college|students?|tuition|scholarship|hostel)\b/i.test(normalizedQuery)
         && !/\b(bank|banking|cheque|sbp|state bank)\b/i.test(normalizedQuery)) {
       domain = 'legal-aid';
@@ -967,7 +987,7 @@ export class RAGEngine {
       // An education artefact named next to an education actor is the education
       // corpus whichever language or phrasing the question uses.
       /\b(exam|examination|result|papers?|marks|certificate|certificates|bonafide|transcript|admission|hostel|degree|attendance)\b/i.test(normalizedQuery) && /\b(school|teacher|principal|student|board)\b/i.test(normalizedQuery) ||
-      /(یونیورسٹی|یونیورسٹیاں|کالج|تعلیم|تعلیمی|فیس|فیسوں|اسکالرشپ|وظیفہ|امتحان|پرچہ|نتیجہ|ڈگری|ہاسٹل|طالب علم|طالبات|جامعہ)/.test(query))
+      /(یونیورسٹی|یونیورسٹیاں|کالج|تعلیم|تعلیمی|فیس|فیسوں|اسکالرشپ|وظیفہ|امتحان|پرچہ|نتیجہ|ڈگری|ہاسٹل|طالب علم|طالبات|جامعہ|داخلہ)/.test(query))
       && !/cyber.*(?:crime|bullying|hack|PECA|online fraud)/i.test(normalizedQuery)
       && !/consumer.*(?:court|complaint|product|shop|goods|defective|seller)/i.test(normalizedQuery)
       && !/labour.*(?:wage|factory|worker|employ\w*|workplace|office|job|staff|company)/i.test(normalizedQuery)
@@ -1039,7 +1059,7 @@ export class RAGEngine {
         // the query. Generic queries must NOT inherit student/university
         // boilerplate or they outrank the dedicated fundamental-rights corpus.
         const studentTerms = [];
-        if (/fee|refund|concession/i.test(normalizedQuery)) studentTerms.push('university tuition fee refund policy concession waiver STUDENT_FEE_RIGHTS');
+        if ((/fee|refund|concession/i.test(normalizedQuery) || /فیس/.test(query)) && (isHigherEdQuery || /\b(student|students|university|college|school|tuition)\b/i.test(normalizedQuery))) studentTerms.push('university tuition fee refund policy concession waiver STUDENT_FEE_RIGHTS');
         if (/harass|sexual|molest|abuse/i.test(normalizedQuery)) studentTerms.push('university teacher sexual harassment Inquiry Committee HEC policy');
         if (/scholarship|merit|need/i.test(normalizedQuery)) studentTerms.push('HEC scholarship merit need based Ehsaas laptop');
         if (/disciplinary|expel|suspend|debar/i.test(normalizedQuery)) studentTerms.push('university disciplinary proceedings fair hearing expulsion suspension');
@@ -1187,7 +1207,24 @@ export class RAGEngine {
       if (/mutation|inteqal|fard/i.test(normalizedQuery)) propTerms.push('mutation inteqal land revenue records Patwari Tehsildar Board Revenue');
       if (/inherit|heir|succession|estate|warisha|legal share|father.*died|parent/i.test(normalizedQuery)) propTerms.push('inheritance succession Muslim law shares legal heir certificate estate partition suit unauthorized sale by one heir');
       if (/dispute|claim|possess|plot|builder|double/i.test(normalizedQuery)) propTerms.push('property dispute Specific Relief Act declaration injunction possession suit double sale fraud remedy');
-      if (/qabza|kabza|dispossess|encroach|trespass|occup\w*/i.test(normalizedQuery) || /(قبضہ|قبضے|متصرف)/.test(query)) propTerms.push('illegal dispossession unlawful occupation encroachment ejectment recovery of possession suit for possession Specific Relief Act declaration injunction partition civil court');
+      const actualDispossession = /\b(?:took\s+over|taken\s+over|already\s+occupied|illegally\s+occupied|unlawfully\s+occupied|have\s+occupied|has\s+occupied|occupied\s+(?:my|our|the)\b|seized|grabbed|been\s+dispossessed|was\s+dispossessed|were\s+dispossessed|dispossessed\s+(?:me|us|him|her|them|from)|locked\s+(?:me|us)\s+out|forced\s+(?:me|us)\s+out|took\s+possession|taken\s+possession)\b/i.test(normalizedQuery)
+        || /قبضہ\s*(?:کر\s*(?:لیا|چکا|لئے)|ہو\s*گیا)|qabza\s+(?:kar\s+liya|kr\s+liya|ho\s+gaya|kar\s+lia|kr\s+lia)/i.test(query);
+      const threatenedPropertyAction = /\b(threat\w*|dhamki|about\s+to\s+take|trying\s+to\s+(?:take|occup\w*|grab)|attempt\w*\s+to\s+(?:take|occup\w*|grab))\b/i.test(normalizedQuery)
+        || /قبضہ[^.!?]{0,30}دھمکی|دھمکی[^.!?]{0,30}قبضہ|دھمکی/.test(query);
+      const boundaryOrTrespassDispute = /\b(encroach\w*|trespass\w*|boundary|fence|property\s+line|cross(?:ed|es)?\s+(?:into|over))\b/i.test(normalizedQuery)
+        || /(تجاوز|حد\s*بندی|باڑ|سرحد)/.test(query);
+      if (actualDispossession) {
+        propTerms.push('actual dispossession loss of possession recovery of specific immovable property suit for possession Specific Relief Act land grabbers');
+      } else if (threatenedPropertyAction) {
+        propTerms.push('threatened interference with possession property threatens to dispossess temporary injunction Specific Relief Act Order 39 CPC');
+      } else if (boundaryOrTrespassDispute) {
+        propTerms.push('land boundary encroachment trespass fence over property line possession dispute');
+      } else if (/qabza|kabza|dispossess|occup\w*/i.test(normalizedQuery) || /(قبضہ|قبضے|متصرف)/.test(query)) {
+        propTerms.push('property ownership possession occupation dispute facts records');
+      }
+      if (/\b(?:illegal dispossession act|ida\s*2005)\b/i.test(normalizedQuery)) {
+        propTerms.push('Illegal Dispossession Act 2005');
+      }
       if (/double\s*sale|sold.*(?:another|second|two)|another\s+buyer|two\s+buyers|same\s+property\W.{0,20}(?:two|sold)/i.test(normalizedQuery)) propTerms.push('double sale of immovable property two buyers another purchaser specific performance identified immovable property Transfer of Property Act registration fraud cheating remedy civil suit');
       rewrittenQuery = propTerms.length > 0 ? propTerms.join(' ') : 'property land tenancy rent Transfer Property Act Registration Act mutation eviction';
     }
@@ -1874,6 +1911,14 @@ export class RAGEngine {
       const otherGcuCity = /\b(lahore|faisalabad|sargodha|sukkur|larkana|bahawalpur|multan|\bgcuf\b|\bgcus\b|\bgcwp\b|peshawar|quetta|Rawalpindi)\b/i.test(normalizedQuery)
         || /(لاہور|فیصل آباد|سرگودھا|سکھر|لاڑکانہ|بہاولپور|ملتان|پشاور|کوئٹہ|راولپنڈی)/.test(query);
       if (!otherGcuCity) extraDocBoostMap['gcuh_institutional_rules'] = 15.0;
+      const asksProvisionalCancellation = (
+        (/\bprovisional\b[^?]{0,80}\b(?:admission|dakhla)\b|\b(?:admission|dakhla)\b[^?]{0,80}\bprovisional\b/i.test(normalizedQuery)
+          && /\b(?:cancel\w*|mansookh|mansukh|radd|revok\w*)\b/i.test(normalizedQuery))
+        || (/عارضی/.test(query) && /داخلہ/.test(query) && /(?:منسوخ|رد)/.test(query))
+      );
+      if (!otherGcuCity && asksProvisionalCancellation) {
+        extraDocBoostMap['gcuh_institutional_rules'] = Math.max(extraDocBoostMap['gcuh_institutional_rules'] || 0, 32.0);
+      }
     }
     // Survivor-facing domestic-violence records. The family domain already
     // lifts women_protection_laws, but the protection route (Protection Officer,
@@ -2021,11 +2066,11 @@ export class RAGEngine {
         liftHec('hec_fee_refund_policy');
       }
       if (/\b(scholarships?|stipends?|financial aid|need.?based|merit.?based|ehsaas|bisp|zakat|loans?|grants?|fellowships?|waivers?|concessions?|support programs?)\b/i.test(normalizedQuery)
-        && !isAcademicGrievanceAsk && !isWithheldResultAsk) {
+        && !isAcademicGrievanceAsk && !isWithheldResultAsk && !isHarassmentEduAsk) {
         liftHec('hec_student_support_programs');
       }
-      if (/\b(disabilit\w*|special needs|accessib\w*|welfare|counsell?ing|drug|tobacco|smok\w*|medical|security|safety)\b/i.test(normalizedQuery)
-        || (/\b(grievance|complaint|ombudsman|appeal)\b/i.test(normalizedQuery) && !isAcademicGrievanceAsk && !isWithheldResultAsk)) {
+      if ((/\b(disabilit\w*|special needs|accessib\w*|welfare|counsell?ing|drug|tobacco|smok\w*|medical|security|safety)\b/i.test(normalizedQuery) && !isHarassmentEduAsk)
+        || (/\b(grievance|complaint|ombudsman|appeal)\b/i.test(normalizedQuery) && !isAcademicGrievanceAsk && !isWithheldResultAsk && !isHarassmentEduAsk)) {
         liftHec('hec_student_welfare_policies');
       }
       if (/\b(online (?:degree|education|program\w*|university)|distance learning|open learning|odl|virtual university|vaqf|async\w*|e.?learning)\b/i.test(normalizedQuery)) {
@@ -2052,8 +2097,9 @@ export class RAGEngine {
       if (/\b(journal|publication\w*|research|impact factor|hejri|pch\w*|incentive|paper\b|author\w*|hrc|faculty research)\b/i.test(normalizedQuery)) {
         liftHec('hec_research_publications');
       }
-      if (/\b(faculty|lecturer|professor|assistant professor|associate professor|asc|minimum qualifications|hod|head of department|appointment|recruit\w*|phd supervisor)\b/i.test(normalizedQuery)
-        && !isAcademicGrievanceAsk) {
+      const asksFacultyAppointment = /\b(faculty|lecturer|professor|assistant professor|associate professor|asc|hod|head of department)\b/i.test(normalizedQuery)
+        && /\b(appointment|appoint\w*|recruit\w*|hiring|hire|minimum qualifications?|eligib\w*|criteria|requirements?)\b/i.test(normalizedQuery);
+      if (asksFacultyAppointment && !isAcademicGrievanceAsk && !isHarassmentEduAsk) {
         liftHec('hec_faculty_appointment');
       }
       if (/\b(notifications?|amendments?|notified|effective from|dated|deadlines?|windows?|open|closing|expired|current)\b/i.test(normalizedQuery)) {

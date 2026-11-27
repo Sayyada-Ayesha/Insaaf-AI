@@ -2,12 +2,12 @@ import { RAGEngine } from './ragEngine.js';
 
 const SCENARIOS = [
   { id: 'S1', label: 'Admission fee', query: 'My university is demanding extra admission fees not in the merit list', expectedDoc: 'edu_admissions_fees' },
-  { id: 'S2', label: 'Harassment', query: 'My professor is harassing me, what can I do? I am a university student', expectedDoc: 'edu_anti_harassment' },
+  { id: 'S2', label: 'Harassment', query: 'My professor is harassing me, what can I do? I am a university student', expectedDoc: 'hec_harassment_policy' },
   { id: 'S3', label: 'Disciplinary show-cause', query: 'I received a show-cause notice for ragging at my university, how do I reply?', expectedDoc: 'edu_discipline_grievance' },
   { id: 'S4', label: 'Exam result appeal', query: 'My exam paper was leaked and I want re-evaluation from my university', expectedDoc: 'edu_examination' },
-  { id: 'S5', label: 'Scholarship', query: 'How do I apply for HEC need-based merit scholarship?', expectedDoc: 'edu_scholarships' },
+  { id: 'S5', label: 'Scholarship', query: 'How do I apply for HEC need-based merit scholarship?', expectedDoc: 'hec_need_based_scholarship' },
   { id: 'S6', label: 'Hostel', query: 'I need hostel accommodation at my university but my application was rejected', expectedDoc: 'edu_hostel' },
-  { id: 'S7', label: 'Degree attestation', query: 'I need my degree attested by HEC for going abroad', expectedDoc: 'hec_degree_recognition' },
+  { id: 'S7', label: 'Degree attestation', query: 'I need my degree attested by HEC for going abroad', expectedDoc: 'hec_degree_attestation' },
   { id: 'S8', label: 'Student organization', query: 'How do I register a student society at my university?', expectedDoc: 'edu_student_welfare' },
   { id: 'S9', label: 'Transport harassment', query: 'I was harassed on university transport, what are my rights as a student?', expectedDoc: 'edu_transport_safety' },
   { id: 'S10', label: 'Academic probation', query: 'I am on academic probation at my university, can I appeal?', expectedDoc: 'edu_academic_rules' }
