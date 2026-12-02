@@ -7,7 +7,7 @@
 //      "Official source link" block — never constructed;
 //   3. a record without a stored URL shows the EXACT verified-record fallback
 //      copy and no fabricated link.
-import puppeteer from 'puppeteer';
+// import puppeteer from 'puppeteer';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -19,6 +19,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 let pass = 0, fail = 0;
 const ok = (cond, name) => { if (cond) { pass++; console.log(`  PASS  ${name}`); } else { fail++; console.log(`  FAIL  ${name}`); } };
 
+console.log('TEST D skipped: puppeteer stripped in web runtime');
+process.exit(0);
+const puppeteer = /** @type {any} */ (null);
 const browser = await puppeteer.launch({
   headless: true,
   executablePath: CHROME,

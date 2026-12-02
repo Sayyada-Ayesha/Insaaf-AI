@@ -33,7 +33,8 @@ export const APP_ROUTES: AppRoute[] = [
   { id: "civic", tab: "civic", labelEn: "Civic Issues", labelRoman: "Shehri Masail", description: "Report a local civic issue, draft a complaint from your own words and track it with a reference number." },
   { id: "settings", tab: "chat", target: "settings", labelEn: "Settings", labelRoman: "Settings", description: "Theme, language and preferences." },
   { id: "language", tab: "chat", target: "settings", labelEn: "Language Settings", labelRoman: "Zaban ki Setting", description: "Switch the interface between English and Roman Urdu." },
-  { id: "voice", tab: "voice", labelEn: "Voice Agent", labelRoman: "Awaz se Legal Agent", description: "Speak your legal question and get a verified answer with a client intake summary." }
+  { id: "voice", tab: "voice", labelEn: "Voice Agent", labelRoman: "Awaz se Legal Agent", description: "Speak your legal question and get a verified answer with a client intake summary." },
+  { id: "student", tab: "student", labelEn: "Student Rights AI", labelRoman: "Student Rights AI Agent", description: "Gemini-powered Student Rights Agent grounded in HEC policies, university rules, and Pakistani law." }
 ];
 
 export function getRoute(id: string): AppRoute | undefined {

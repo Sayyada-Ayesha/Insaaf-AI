@@ -927,3 +927,272 @@ export async function translateText(
     };
   }
 }
+
+export interface StudentCaseSummary {
+  issueCategory: string;
+  summary: string;
+  institution: string;
+  jurisdiction: string;
+  urgency: 'low' | 'medium' | 'high';
+  applicableForums: string[];
+  documentsNeeded: string[];
+  keyFacts: string[];
+  missingFacts: string[];
+  practicalNextSteps: string[];
+}
+
+export interface StudentDraftSuggestion {
+  needed: boolean;
+  title: string;
+  category: 'academic' | 'legal';
+  requestText: string;
+}
+
+export interface StudentCitationAudit {
+  checked: number;
+  verified: number;
+  notInEvidence: string[];
+  unknownProvisions: string[];
+}
+
+export interface StudentCitationWarning {
+  lead: string;
+  text: string;
+  unverified: string[];
+  notInEvidence: string | null;
+  unknownProvisions: string | null;
+}
+
+export interface StudentAgentResponse {
+  reply: string;
+  followUpQuestions: string[];
+  caseSummary: StudentCaseSummary;
+  draftSuggestion: StudentDraftSuggestion;
+  actions: string[];
+  sources: AgentSource[];
+  intake?: IntakeSummary;
+  updatedContext?: AgentContext | null;
+  evidence?: AgentEvidence;
+  correction?: AgentCorrection;
+  relevance?: string;
+  citationAudit?: StudentCitationAudit;
+  citationWarning?: StudentCitationWarning | null;
+  answerLevel?: string;
+  language?: string;
+  model?: string;
+  isLiveGemini: boolean;
+}
+
+export interface StudentAgentStatus {
+  configured: boolean;
+  model: string;
+}
+
+export class StudentAgentError extends Error {
+  status: number;
+  code: string;
+  constructor(message: string, status: number, code: string) {
+    super(message);
+    this.name = 'StudentAgentError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export async function getStudentAgentStatus(): Promise<StudentAgentStatus> {
+  const res = await fetch('/api/ai/student-agent/status');
+  if (!res.ok) {
+    throw new StudentAgentError('Unable to check Student Rights Agent configuration.', res.status, 'STATUS_CHECK_FAILED');
+  }
+  const data = await res.json();
+  return {
+    configured: Boolean(data?.configured),
+    model: typeof data?.model === 'string' ? data.model : 'gemini-4-hydrogen',
+  };
+}
+
+export const STUDENT_MAX_HISTORY_ITEMS = 30;
+export const STUDENT_MAX_HISTORY_ITEM_LENGTH = 8000;
+
+export interface NormalizedStudentHistoryItem {
+  role: 'user' | 'model';
+  content: string;
+}
+
+const STUDENT_ASSISTANT_ROLES = new Set(['model', 'assistant', 'ai', 'bot', 'agent']);
+
+function extractSafeHistoryString(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    const obj = value as Record<string, unknown>;
+    if (typeof obj.text === 'string') return obj.text;
+    if (typeof obj.content === 'string') return obj.content;
+    if (Array.isArray(obj.parts)) {
+      const partTexts = obj.parts
+        .map((p) => {
+          if (typeof p === 'string') return p;
+          if (p && typeof p === 'object' && typeof (p as { text?: unknown }).text === 'string') {
+            return (p as { text: string }).text;
+          }
+          return '';
+        })
+        .filter(Boolean);
+      if (partTexts.length > 0) return partTexts.join('\n');
+    }
+  }
+  return '';
+}
+
+function boundHistoryItemContent(text: string, maxItemLength: number): string {
+  const clean = text.trim();
+  if (!clean) return '';
+  if (clean.length <= maxItemLength) return clean;
+  if (maxItemLength <= 64) return clean.slice(0, maxItemLength);
+  const marker = '\n[...earlier details condensed...]\n';
+  const available = maxItemLength - marker.length;
+  const headLen = Math.floor(available * 0.65);
+  const tailLen = available - headLen;
+  return `${clean.slice(0, headLen).trimEnd()}${marker}${clean.slice(clean.length - tailLen).trimStart()}`.slice(0, maxItemLength);
+}
+
+/**
+ * Normalize multi-turn history into the strict backend contract:
+ *   { role: 'user' | 'model', content: nonEmptyStringUpTo8000Chars }[]
+ * Never converts objects into "[object Object]" and preserves opening + recent context.
+ */
+export function normalizeStudentHistory(
+  rawHistory: readonly unknown[] | null | undefined,
+  {
+    maxItems = 16,
+    maxItemLength = STUDENT_MAX_HISTORY_ITEM_LENGTH,
+  }: { maxItems?: number; maxItemLength?: number } = {}
+): NormalizedStudentHistoryItem[] {
+  if (!Array.isArray(rawHistory) || rawHistory.length === 0) return [];
+  const safeMaxItems = Math.max(1, Math.min(STUDENT_MAX_HISTORY_ITEMS, Math.floor(maxItems)));
+  const safeMaxLen = Math.max(1, Math.min(STUDENT_MAX_HISTORY_ITEM_LENGTH, Math.floor(maxItemLength)));
+
+  const normalized: NormalizedStudentHistoryItem[] = [];
+  for (const item of rawHistory) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const rec = item as Record<string, unknown>;
+    const fromContent = rec.content !== undefined ? extractSafeHistoryString(rec.content) : '';
+    const fromText = rec.text !== undefined ? extractSafeHistoryString(rec.text) : '';
+    const rawText = fromContent.trim() ? fromContent : fromText;
+    const bounded = boundHistoryItemContent(rawText, safeMaxLen);
+    if (!bounded) continue;
+
+    const rawRole = typeof rec.role === 'string' ? rec.role.toLowerCase().trim() : 'user';
+    const role: 'user' | 'model' = STUDENT_ASSISTANT_ROLES.has(rawRole) ? 'model' : 'user';
+    normalized.push({ role, content: bounded });
+  }
+
+  if (normalized.length <= safeMaxItems) return normalized;
+  // Preserve the opening user case turn alongside the most recent turns.
+  const firstUserIdx = normalized.findIndex((t) => t.role === 'user');
+  if (firstUserIdx >= 0 && firstUserIdx < normalized.length - safeMaxItems) {
+    const tail = normalized.slice(-(safeMaxItems - 1));
+    return [normalized[firstUserIdx], ...tail];
+  }
+  return normalized.slice(-safeMaxItems);
+}
+
+export async function askStudentRightsAgent(
+  message: string,
+  preferredLanguage?: 'en' | 'roman_urdu',
+  context?: AgentContext | null,
+  history: readonly unknown[] | null | undefined = []
+): Promise<StudentAgentResponse> {
+  const s = getSettings();
+  const normalizedHistory = normalizeStudentHistory(history);
+  const res = await fetch('/api/ai/student-agent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      message,
+      preferredLanguage,
+      history: normalizedHistory,
+      answerLevel: s.answerLevel,
+      ...(context ? { context } : {}),
+    }),
+  });
+  const rawText = await res.text();
+  const contentType = res.headers.get('content-type') || '';
+  let parsed: unknown = null;
+  let parseFailed = false;
+  if (rawText.trim()) {
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      parseFailed = true;
+    }
+  }
+
+  const unwrapPayload = (val: unknown): Record<string, unknown> | null => {
+    if (Array.isArray(val) && val.length === 1 && val[0] && typeof val[0] === 'object' && !Array.isArray(val[0])) {
+      return val[0] as Record<string, unknown>;
+    }
+    if (val && typeof val === 'object' && !Array.isArray(val)) {
+      return val as Record<string, unknown>;
+    }
+    return null;
+  };
+
+  const data = unwrapPayload(parsed);
+
+  if (!res.ok) {
+    const errMsg =
+      data && typeof data.error === 'string' && data.error.trim()
+        ? data.error
+        : data && typeof data.message === 'string' && data.message.trim()
+          ? data.message
+          : `Student Rights Agent returned HTTP ${res.status}.`;
+    const errCode = data && typeof data.code === 'string' ? data.code : 'STUDENT_AGENT_ERROR';
+    throw new StudentAgentError(errMsg, res.status, errCode);
+  }
+
+  if (parseFailed || !data) {
+    const looksHtml = /^\s*</.test(rawText) || contentType.toLowerCase().includes('text/html');
+    throw new StudentAgentError(
+      looksHtml
+        ? `The Student Rights Agent API returned an HTML page instead of JSON (HTTP ${res.status}). If the server just restarted, wait a few seconds and try again.`
+        : `The Student Rights Agent returned a non-JSON response (HTTP ${res.status}, ${contentType || 'unknown content type'}).`,
+      502,
+      'INVALID_AGENT_NON_JSON'
+    );
+  }
+
+  if (typeof data.error === 'string' && data.error.trim() && data.reply === undefined) {
+    throw new StudentAgentError(
+      data.error,
+      502,
+      typeof data.code === 'string' ? data.code : 'STUDENT_AGENT_ERROR'
+    );
+  }
+
+  const replyText =
+    extractSafeHistoryString(data.reply) ||
+    (typeof data.answer === 'string' ? data.answer : '') ||
+    (typeof data.text === 'string' ? data.text : '') ||
+    (typeof data.message === 'string' ? data.message : '');
+
+  if (typeof data.reply !== 'string' && !replyText) {
+    const keys = Object.keys(data).slice(0, 8).join(', ') || 'none';
+    throw new StudentAgentError(
+      `Student Rights Agent returned JSON without a valid reply field (received keys: ${keys}).`,
+      502,
+      'INVALID_AGENT_RESPONSE'
+    );
+  }
+
+  return {
+    ...(data as unknown as StudentAgentResponse),
+    reply: typeof data.reply === 'string' ? data.reply : replyText,
+    followUpQuestions: Array.isArray(data.followUpQuestions)
+      ? data.followUpQuestions.filter((q): q is string => typeof q === 'string' && q.trim().length > 0)
+      : [],
+    actions: Array.isArray(data.actions)
+      ? data.actions.filter((a): a is string => typeof a === 'string')
+      : [],
+    sources: Array.isArray(data.sources) ? (data.sources as AgentSource[]) : [],
+  };
+}

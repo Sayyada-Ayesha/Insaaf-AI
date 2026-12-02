@@ -16,6 +16,7 @@ import AdminDashboardSection from "./components/AdminDashboardSection";
 import DashboardSection from "./components/DashboardSection";
 import LearningSection from "./components/LearningSection";
 import LegalAidSection from "./components/LegalAidSection";
+import StudentAgentSection from "./components/StudentAgentSection";
 import FloatingAgent from "./components/FloatingAgent";
 import PolicyPage, { type PolicyPageId } from "./components/PolicyPage";
 import type { AppRoute } from "./config/appRoutes";
@@ -131,6 +132,15 @@ export default function App() {
           active listening/speaking session must not be killed by navigating. */}
       <div className={activeTab === 'voice' ? '' : 'hidden'}>
         <VoiceAgentSection onNavigate={handleAgentNavigate} />
+      </div>
+      {/* Student Rights AI Agent stays MOUNTED across tab switches so multi-turn
+          case analysis, follow-ups, and complaint drafts survive navigation. */}
+      <div className={activeTab === 'student' ? '' : 'hidden'}>
+        <StudentAgentSection
+          onNavigate={handleAgentNavigate}
+          onOpenLibrary={handleOpenLibrary}
+          onOpenLegalAid={handleOpenLegalAid}
+        />
       </div>
       {activeTab === 'draft' && <DraftingSection onNavigate={handleTabChange} focusMode={draftFocusMode} />}
       {activeTab === 'docintel' && <DocumentIntelligenceSection onNavigateToDrafting={(mode) => { setDraftFocusMode(mode || 'analyze'); setActiveTab('draft'); }} />}

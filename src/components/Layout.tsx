@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from "motion/react";
-import { MessageSquare, Mic, FileText, Scale, ExternalLink, LogOut, LogIn, LayoutDashboard, User, Users, AlertCircle, X, Loader2, ShieldCheck, Mail, BookOpen, Info, Award, PhoneCall, Check, Settings, Sun, Moon, Globe, Sliders, Trash2, Type, Zap, Volume2, Save, ScanSearch, ChevronDown, LayoutGrid, Landmark, Megaphone } from "lucide-react";
+import { MessageSquare, Mic, FileText, Scale, ExternalLink, LogOut, LogIn, LayoutDashboard, User, Users, AlertCircle, X, Loader2, ShieldCheck, Mail, BookOpen, Info, Award, PhoneCall, Check, Settings, Sun, Moon, Globe, Sliders, Trash2, Type, Zap, Volume2, Save, ScanSearch, ChevronDown, LayoutGrid, Landmark, Megaphone, GraduationCap } from "lucide-react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { useAuth } from "../contexts/AuthContext";
@@ -16,7 +16,7 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export type Tab = 'chat' | 'islamic' | 'voice' | 'draft' | 'docintel' | 'gov' | 'civic' | 'community' | 'admin' | 'vault' | 'learning' | 'legalaid';
+export type Tab = 'chat' | 'student' | 'islamic' | 'voice' | 'draft' | 'docintel' | 'gov' | 'civic' | 'community' | 'admin' | 'vault' | 'learning' | 'legalaid';
 
 export default function Layout({ children, activeTab, setActiveTab, onOpenLibrary, onOpenLegalAid, onOpenPolicy }: { 
   children: React.ReactNode, 
@@ -112,6 +112,7 @@ export default function Layout({ children, activeTab, setActiveTab, onOpenLibrar
     if (firstTabRun.current) { firstTabRun.current = false; return; }
     const labels: Record<Tab, string> = {
       chat: getTranslations(languagePref).navChat,
+      student: getTranslations(languagePref).navStudentAgent,
       islamic: getTranslations(languagePref).navIslamic,
       voice: getTranslations(languagePref).navVoice,
       draft: getTranslations(languagePref).navDrafting,
@@ -448,6 +449,19 @@ export default function Layout({ children, activeTab, setActiveTab, onOpenLibrar
               <ScanSearch className="w-4 h-4" />
               <span>{t.navDocIntel}</span>
             </button>
+            <button
+              onClick={() => setActiveTab('student')}
+              aria-label={t.navStudentAgent}
+              title={t.navStudentAgent}
+              data-testid="nav-student"
+              className={cn(
+                "px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-2 shrink-0",
+                activeTab === 'student' ? "bg-white shadow-sm text-[#01411C]" : "text-gray-500 hover:text-gray-700"
+              )}
+            >
+              <GraduationCap className="w-4 h-4" />
+              <span>{t.navStudentAgent}</span>
+            </button>
             </div>
             {/* Secondary tabs: reachable through the More menu at every width
                 (the 1024px header cannot fit 11 labelled pills). */}
@@ -569,6 +583,7 @@ export default function Layout({ children, activeTab, setActiveTab, onOpenLibrar
                   >
                     {[
                       { tab: 'chat' as Tab, icon: MessageSquare, label: t.navChat },
+                      { tab: 'student' as Tab, icon: GraduationCap, label: t.navStudentAgent },
                       { tab: 'islamic' as Tab, icon: Moon, label: t.navIslamic },
                       { tab: 'voice' as Tab, icon: Mic, label: t.navVoice },
                       { tab: 'draft' as Tab, icon: FileText, label: t.navDrafting },

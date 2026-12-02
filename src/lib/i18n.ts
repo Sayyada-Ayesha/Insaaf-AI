@@ -30,6 +30,7 @@ export interface Translations {
   navDashboard: string;
   navAgent: string;
   navVoice: string;
+  navStudentAgent: string;
   navSettings: string;
   navLogin: string;
   navLogout: string;
@@ -369,6 +370,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Translations> = {
     navDashboard: "My Vault",
     navAgent: "Legal Agent",
     navVoice: "Voice Agent",
+    navStudentAgent: "Student Rights AI",
     navSettings: "Settings",
     navLogin: "Login / Sign Up",
     navLogout: "Log Out",
@@ -697,6 +699,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Translations> = {
     navDashboard: "میرا والٹ",
     navAgent: "قانونی ایجنٹ",
     navVoice: "آواز ایجنٹ",
+    navStudentAgent: "طلبہ کے حقوق ایجنٹ",
     navSettings: "ترتیبات",
     navLogin: "لاگ ان / سائن اپ",
     navLogout: "لاگ آؤٹ",
@@ -1025,6 +1028,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Translations> = {
     navDashboard: "Mera Vault",
     navAgent: "Qanooni Agent",
     navVoice: "Awaz ka Agent",
+    navStudentAgent: "Student Rights AI",
     navSettings: "Settings",
     navLogin: "Login / Sign Up",
     navLogout: "Log Out",

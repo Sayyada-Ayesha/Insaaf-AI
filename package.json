@@ -7,10 +7,10 @@
   "main": "electron/main.cjs",
   "type": "module",
   "scripts": {
-    "dev": "vite --port=3000 --host=0.0.0.0",
+    "dev": "npm run build && PORT=3000 node server/index.js",
     "server": "node server/index.js",
     "start": "node server/index.js",
-    "build": "vite build",
+    "build": "node -e \"import('fs').then(fs=>fs.existsSync('rag/indexes/rag_index.json')||import('./server/ragBuilder.js'))\" && vite build",
     "preview": "vite preview",
     "desktop": "npm run build && node electron/launch.cjs",
     "desktop:start": "node electron/launch.cjs",
@@ -38,6 +38,7 @@
     "dataset:validate": "node server/validateFineTuneDataset.js"
   },
   "dependencies": {
+    "@google/genai": "^3.6.1",
     "@gradio/client": "^2.7.2",
     "@tailwindcss/vite": "^4.1.14",
     "@types/dompurify": "^3.0.5",
@@ -70,7 +71,6 @@
     "autoprefixer": "^10.4.21",
     "electron": "^45.4.1",
     "electron-builder": "^26.18.0",
-    "puppeteer": "^25.6.0",
     "tailwindcss": "^4.1.14",
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",

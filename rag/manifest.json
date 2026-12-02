@@ -16,7 +16,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "5d44f06f481895312d1efb325d0e1e16fd37a25bc243d207fbbaf70c93b19969",
-      "lastVerifiedAt": "2026-10-18T17:17:02.421Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.064Z"
     },
     {
       "id": "ppc_1860",
@@ -34,7 +34,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "a5b2eca1175870dceac38b5e6c042917f8785d5b89e356cc16ce16a6810f089b",
-      "lastVerifiedAt": "2026-10-18T17:17:02.428Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.073Z"
     },
     {
       "id": "crpc_1898",
@@ -52,7 +52,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "72e2c0946809cb0d9f48c4756de4cd107cc8dd5390f227fc6a701a4e8459a435",
-      "lastVerifiedAt": "2026-10-18T17:17:02.431Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.079Z"
     },
     {
       "id": "cpc_1908",
@@ -70,7 +70,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "ff558ecb74514527a349115283ef173ba97d201094efe2368568cb47b0e6af19",
-      "lastVerifiedAt": "2026-10-18T17:17:02.435Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.083Z"
     },
     {
       "id": "peca_2016",
@@ -88,7 +88,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "7e92db6d25c7e21344bccc005b782181b311bd63d46c670ecb8d4ceeb7d4f7b9",
-      "lastVerifiedAt": "2026-10-18T17:17:02.436Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.085Z"
     },
     {
       "id": "family_laws_1961",
@@ -106,7 +106,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "58e85197c27130a8c9d6be423d469462f9a4e5f506d05d375525d7f55202880c",
-      "lastVerifiedAt": "2026-10-18T17:17:02.437Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.089Z"
     },
     {
       "id": "property_laws",
@@ -124,7 +124,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "f91ae4c010cfd21f27395531e9c1d14c63558cdb95ad79ff3daff4571fc695ef",
-      "lastVerifiedAt": "2026-10-18T17:17:02.438Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.093Z"
     },
     {
       "id": "tenancy_laws",
@@ -142,7 +142,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "2fd5c46b5872026d331da8e304d678129072d8277bcc55f76329b125cdc187f4",
-      "lastVerifiedAt": "2026-10-18T17:17:02.441Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.094Z"
     },
     {
       "id": "labour_employment",
@@ -160,7 +160,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "d16db254eca149f7914b25f56490b24392131eb1f880f60e7a114f8d9a8efdd9",
-      "lastVerifiedAt": "2026-10-18T17:17:02.441Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.094Z"
     },
     {
       "id": "consumer_protection",
@@ -178,7 +178,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "6f5220f5e5d57ee0e1b5ec1ebc87effd67258bf3032393ae35b669dfedbe4bb7",
-      "lastVerifiedAt": "2026-10-18T17:17:02.442Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.095Z"
     },
     {
       "id": "education_student_rights",
@@ -196,7 +196,7 @@
       "sourcePriority": 2,
       "language": "en",
       "checksum": "397cf0e1b1271751d589bbc2b89e508c7201cc0ad4126a31d4e5e660c0063b2c",
-      "lastVerifiedAt": "2026-10-18T17:17:02.443Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.095Z"
     },
     {
       "id": "student_rights",
@@ -214,7 +214,7 @@
       "sourcePriority": 2,
       "language": "en",
       "checksum": "afcaf378bc81d614d4ef45b0b3af33f091365adc37537515c279f7aedc6c4ad2",
-      "lastVerifiedAt": "2026-10-18T17:17:02.445Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.096Z"
     },
     {
       "id": "court_procedures",
@@ -232,7 +232,7 @@
       "sourcePriority": 2,
       "language": "en",
       "checksum": "ff1a0bc30049051be8d477b967a4ebc47353a0b3b837350bd7e907a39fd87a76",
-      "lastVerifiedAt": "2026-10-18T17:17:02.446Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.107Z"
     },
     {
       "id": "court_workflows",
@@ -250,7 +250,7 @@
       "sourcePriority": 2,
       "language": "en",
       "checksum": "2bf9a4e794faba7bd803d415e5c3707ed871f5ee7ec8acb286771ea90a882168",
-      "lastVerifiedAt": "2026-10-18T17:17:02.447Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.108Z"
     },
     {
       "id": "legal_aid_services",
@@ -268,7 +268,7 @@
       "sourcePriority": 2,
       "language": "en",
       "checksum": "ed8e70d5529ecfdc744c3655a71667e51a76e4db81c049db565bc2601d06649e",
-      "lastVerifiedAt": "2026-10-18T17:17:02.448Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.108Z"
     },
     {
       "id": "sc_judgments",
@@ -286,7 +286,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "6b4f82d80b671cb9854ee961796fbff38c5170b5feff35bedf985d7bf7c11f06",
-      "lastVerifiedAt": "2026-10-18T17:17:02.448Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.109Z"
     },
     {
       "id": "landmark_case_studies",
@@ -304,7 +304,7 @@
       "sourcePriority": 2,
       "language": "en",
       "checksum": "ed7f2520673d2949cde95cc2d1db4d014191c97d6d955d3eb54b9e5d247ffd58",
-      "lastVerifiedAt": "2026-10-18T17:17:02.449Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.109Z"
     },
     {
       "id": "situation_remedies",
@@ -322,7 +322,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "e09b9a78a969f54bbbaef14fbd1df237f9d7908296f79cbe9c22d9d26d0e68ab",
-      "lastVerifiedAt": "2026-10-18T17:17:02.449Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.109Z"
     },
     {
       "id": "public_institutions",
@@ -340,7 +340,7 @@
       "sourcePriority": 2,
       "language": "en",
       "checksum": "33fed92caaed93fa1dd428e7bedca1b02ae5d1d37ab52ea2001388adcc452d6a",
-      "lastVerifiedAt": "2026-10-18T17:17:02.452Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.109Z"
     },
     {
       "id": "legal_workflows",
@@ -358,7 +358,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "1cf305f986a32831c8ea04c0cabf6ead821685ac03180ee6cecd78028a05bd23",
-      "lastVerifiedAt": "2026-10-18T17:17:02.453Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.110Z"
     },
     {
       "id": "contract_act_1872",
@@ -375,8 +375,8 @@
       "legalStatus": "Active",
       "sourcePriority": 1,
       "language": "en",
-      "checksum": "28d09d249899c76a94a80bda6a19921d46f058ab7fef1b6184c03c64771ca13d",
-      "lastVerifiedAt": "2026-10-18T17:17:02.455Z"
+      "checksum": "74338b5cf4ede55718aede9236771e3ffc6f0b0cf78330e78b960d13a52770f7",
+      "lastVerifiedAt": "2026-12-02T16:50:40.110Z"
     },
     {
       "id": "evidence_qso_1984",
@@ -393,8 +393,8 @@
       "legalStatus": "Active",
       "sourcePriority": 1,
       "language": "en",
-      "checksum": "d89a5df568286af9cf6d9f46bb176a1916ba187361a9b72eb9a3df19574a829c",
-      "lastVerifiedAt": "2026-10-18T17:17:02.456Z"
+      "checksum": "78b11be9279e51e7876f6fc145ded781cfe03b2d4fd588c1423e0bd82b659e82",
+      "lastVerifiedAt": "2026-12-02T16:50:40.113Z"
     },
     {
       "id": "limitation_act_1908",
@@ -412,7 +412,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "256b539763744e8e4bd6a790ca8f5550b761aaefe7f4a3c596819560c9ce162c",
-      "lastVerifiedAt": "2026-10-18T17:17:02.457Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.113Z"
     },
     {
       "id": "companies_act_2017",
@@ -430,7 +430,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "20f0a33d2877e8b450eb473d10e9d539e7e709697f18a4ea2d3ee5f03710b7f8",
-      "lastVerifiedAt": "2026-10-18T17:17:02.458Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.114Z"
     },
     {
       "id": "banking_laws",
@@ -448,7 +448,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "396521bd4ed00c1b21d15ade7d6a73bed1e88e903b1b8d6cfedc70ef6ca59659",
-      "lastVerifiedAt": "2026-10-18T17:17:02.459Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.114Z"
     },
     {
       "id": "tax_laws",
@@ -466,7 +466,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "8c0c95ae064b6e7fe16ce9bad3733eb755501c145dc1a4e9461c1d30a81ec467",
-      "lastVerifiedAt": "2026-10-18T17:17:02.459Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.114Z"
     },
     {
       "id": "nab_ordinance_1999",
@@ -484,7 +484,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "8ba012a3fcd642eaf82fb450199f7d4148a4906b1e563d444f83a4d943eae3b8",
-      "lastVerifiedAt": "2026-10-18T17:17:02.461Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.114Z"
     },
     {
       "id": "ata_1997",
@@ -502,7 +502,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "cdadc0d0ed11d7905dfbe1f59ab95aa5bc9f6465b680a13f6b61c6efe302cbab",
-      "lastVerifiedAt": "2026-10-18T17:17:02.463Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.115Z"
     },
     {
       "id": "women_protection_laws",
@@ -520,7 +520,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "f9966dd86726306f42fdd8dfab9dfc2c2c352525ca849d28c2454dd56d351c00",
-      "lastVerifiedAt": "2026-10-18T17:17:02.464Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.115Z"
     },
     {
       "id": "environmental_laws",
@@ -538,7 +538,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "852b66b6e039e528328baf390cb75d953032aa2a88b1d54340c6f004184bd404",
-      "lastVerifiedAt": "2026-10-18T17:17:02.465Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.116Z"
     },
     {
       "id": "juvenile_justice_2000",
@@ -556,7 +556,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "0dc653018bf65d98eed0478a731abe4295f0dba198d40953f48cf62075ed1de2",
-      "lastVerifiedAt": "2026-10-18T17:17:02.466Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.117Z"
     },
     {
       "id": "police_order_2002",
@@ -574,7 +574,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "7b4995f6de4044851d760b7be98a06cdebaa33decbafe4bbba2e0109a733c4f1",
-      "lastVerifiedAt": "2026-10-18T17:17:02.467Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.117Z"
     },
     {
       "id": "succession_laws",
@@ -592,7 +592,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "bb4cf6e77b2d086ea2b4138ad2f0318d5fe96b89e647008c99636ebedc88a660",
-      "lastVerifiedAt": "2026-10-18T17:17:02.468Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.118Z"
     },
     {
       "id": "sales_of_goods_act_1930",
@@ -610,7 +610,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "c93af4c46beceac279d96df0c44e9cf06b4bb4f163e046ac8637cc1860ceefd7",
-      "lastVerifiedAt": "2026-10-18T17:17:02.469Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.118Z"
     },
     {
       "id": "specific_relief_act_1877",
@@ -628,7 +628,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "49f6e1e27eb22661c391dd2d507302cdf5dc2ebd1f0cccb1013ba9fa3eeca345",
-      "lastVerifiedAt": "2026-10-18T17:17:02.470Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.118Z"
     },
     {
       "id": "elections_act_2017",
@@ -646,7 +646,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "7b5ac6689e6fa2629cd215549134a205538a2f2dd3c53a0526d3ae4864a98e29",
-      "lastVerifiedAt": "2026-10-18T17:17:02.471Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.119Z"
     },
     {
       "id": "local_government_laws",
@@ -664,7 +664,7 @@
       "sourcePriority": 2,
       "language": "en",
       "checksum": "6c7976577d85459e3f7b99b091a8ecfddcbc7a3b7f5c293220bebadb2275ef98",
-      "lastVerifiedAt": "2026-10-18T17:17:02.471Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.119Z"
     },
     {
       "id": "ip_laws",
@@ -682,7 +682,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "6841c7c27a1c205f75988950526fd5d2b61663bc12627610aa492bb331b00dc8",
-      "lastVerifiedAt": "2026-10-18T17:17:02.472Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.119Z"
     },
     {
       "id": "prisons_laws",
@@ -700,7 +700,7 @@
       "sourcePriority": 2,
       "language": "en",
       "checksum": "b6b411ecaf64270ae0ef491168b8b385271e821f0e69f73f32b204784a873c0f",
-      "lastVerifiedAt": "2026-10-18T17:17:02.472Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.120Z"
     },
     {
       "id": "traffic_laws",
@@ -718,7 +718,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "4713aaa1ce153461060a0a186f9d5226fffdff4663654494a694644b1e06ed6f",
-      "lastVerifiedAt": "2026-10-18T17:17:02.473Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.120Z"
     },
     {
       "id": "arbitration_act_1940",
@@ -736,7 +736,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "2fd3f508ab6cfa6c093963208556ff0f06a955c7e0188cd07eb1be9ea09bbc46",
-      "lastVerifiedAt": "2026-10-18T17:17:02.473Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.120Z"
     },
     {
       "id": "competition_act_2010",
@@ -754,7 +754,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "3e72919c22382dd1e1cc7cff05f4826e822a156a2471bc90a7d8d1883ff1c126",
-      "lastVerifiedAt": "2026-10-18T17:17:02.474Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.121Z"
     },
     {
       "id": "provincial_laws",
@@ -772,7 +772,7 @@
       "sourcePriority": 2,
       "language": "en",
       "checksum": "b496ec6c10718fd58cd5574771c2f2f42183173e272d67f895fb0db08e883b66",
-      "lastVerifiedAt": "2026-10-18T17:17:02.474Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.122Z"
     },
     {
       "id": "immigration_laws",
@@ -790,7 +790,7 @@
       "sourcePriority": 2,
       "language": "en",
       "checksum": "9fffad63e87c500c8701f4509a3c586642bde126c2ccfe9cdc0795076ed5d2d6",
-      "lastVerifiedAt": "2026-10-18T17:17:02.478Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.123Z"
     },
     {
       "id": "court_hierarchy",
@@ -808,7 +808,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "ea75d25bf87da2336fbc34e78ea8805437872a89579e1f5d9a51228a05b2de05",
-      "lastVerifiedAt": "2026-10-18T17:17:02.479Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.124Z"
     },
     {
       "id": "fundamental_rights",
@@ -826,7 +826,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "c9916f073131b38b13ff2250fa0247d28b4c68982036aa85755ae7510f0b4237",
-      "lastVerifiedAt": "2026-10-18T17:17:02.480Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.124Z"
     },
     {
       "id": "expanded_institutions",
@@ -844,7 +844,7 @@
       "sourcePriority": 2,
       "language": "en",
       "checksum": "7c2c5d9d912da13a90c25a7f46fc8d1a2c1252ba24fb6a29208dd8abcd401fe1",
-      "lastVerifiedAt": "2026-10-18T17:17:02.482Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.125Z"
     },
     {
       "id": "expanded_remedies",
@@ -862,7 +862,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "f8dccc3f7ad0870b4c0e13c23cdac0eee7cd8aa3699550b6d765452c92789e20",
-      "lastVerifiedAt": "2026-10-18T17:17:02.483Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.128Z"
     },
     {
       "id": "expanded_procedures",
@@ -880,7 +880,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "347e62848549b546a0f35d5eb825b2014d4814d52e6aa4ec70cd8b2a069cd57a",
-      "lastVerifiedAt": "2026-10-18T17:17:02.484Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.129Z"
     },
     {
       "id": "expanded_case_law",
@@ -898,7 +898,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "27f7bf69613f9e0acdb950df2b6fe02ed619d5e54288ce9bff06098705e153f5",
-      "lastVerifiedAt": "2026-10-18T17:17:02.485Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.129Z"
     },
     {
       "id": "cross_border_consular",
@@ -915,8 +915,8 @@
       "legalStatus": "Active Guide",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "e1287fed85813eafb6558713de0e55a1fd3a5fbb31ee1b5f5292a4851c651992",
-      "lastVerifiedAt": "2026-10-18T17:17:02.486Z"
+      "checksum": "50f4af04afa857fee072e158908103e8b16b5a7de3e3f30ed91b625d47af194d",
+      "lastVerifiedAt": "2026-12-02T16:50:40.130Z"
     },
     {
       "id": "cross_border_travel",
@@ -933,8 +933,8 @@
       "legalStatus": "Active Guide",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "cb48f774558df4800aa63a91bf79bbbcadbd371aa1ae02ce3f444856ca5cf7d6",
-      "lastVerifiedAt": "2026-10-18T17:17:02.487Z"
+      "checksum": "a7fac88c65e670aaa9f2250f244ee043f6dce2af0bb305ffc128f49f3063c213",
+      "lastVerifiedAt": "2026-12-02T16:50:40.131Z"
     },
     {
       "id": "cross_border_employment",
@@ -951,8 +951,8 @@
       "legalStatus": "Active Guide",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "178295b2a96a29c81ac2f2c3a89c59c9e9aef72eab70ece3cfe971e80df82c65",
-      "lastVerifiedAt": "2026-10-18T17:17:02.488Z"
+      "checksum": "dc1f54d55c2fdbc4af84ea4e64714fc106ebf4e8ea4f433108ba941b041721be",
+      "lastVerifiedAt": "2026-12-02T16:50:40.132Z"
     },
     {
       "id": "cross_border_education",
@@ -969,8 +969,8 @@
       "legalStatus": "Active Guide",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "157afc6dad2f6f1af0ab53196c8cf1fb0a8ced22e8165c1da412287572a48685",
-      "lastVerifiedAt": "2026-10-18T17:17:02.489Z"
+      "checksum": "7ca57f51e73f2485f6ef6481033290b935fa4b191a25046ab14ff6d4e83b4e12",
+      "lastVerifiedAt": "2026-12-02T16:50:40.133Z"
     },
     {
       "id": "cross_border_diplomacy",
@@ -987,8 +987,8 @@
       "legalStatus": "Active Guide",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "c269658038f1d32626e33b010b12f832e628b5c29eebed31a3b9d614d9be48c2",
-      "lastVerifiedAt": "2026-10-18T17:17:02.489Z"
+      "checksum": "af997cfb3431b31345f0d7ac4901d3d1757aac2834682f54f51ba3cfe6ca2d4f",
+      "lastVerifiedAt": "2026-12-02T16:50:40.134Z"
     },
     {
       "id": "cross_border_legal",
@@ -1005,8 +1005,8 @@
       "legalStatus": "Active Guide",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "b02a82d8258eb52945281b8fc853b6ebc37ad77c43ba92c096debe733209c362",
-      "lastVerifiedAt": "2026-10-18T17:17:02.490Z"
+      "checksum": "443df444c2a63aea9c454f072853baba47f8010264c2e1f5bd48067a152344aa",
+      "lastVerifiedAt": "2026-12-02T16:50:40.135Z"
     },
     {
       "id": "pakistan_constitutional_history",
@@ -1023,8 +1023,8 @@
       "legalStatus": "Active Guide",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "16633988334c3f6d5ce3c63b2aa67bc682515c0c43f99eb884ca7216b159aec2",
-      "lastVerifiedAt": "2026-10-18T17:17:02.491Z"
+      "checksum": "cc83f9250a70711a79bb0d95f82b12da42d21b112d47f49727e3a769c2bb12bd",
+      "lastVerifiedAt": "2026-12-02T16:50:40.137Z"
     },
     {
       "id": "pakistan_visa_categories",
@@ -1041,8 +1041,8 @@
       "legalStatus": "Active Guide",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "282f1062f7afc21a879a12df8856bcb41d03173a3732126cc99b5bbea35de4b0",
-      "lastVerifiedAt": "2026-10-18T17:17:02.491Z"
+      "checksum": "f7588d79924fe01ae22577c37d3dbda41dbd4b1401e8feb8fd755c7e56f107cf",
+      "lastVerifiedAt": "2026-12-02T16:50:40.137Z"
     },
     {
       "id": "civic_services",
@@ -1059,8 +1059,8 @@
       "legalStatus": "Active Guide",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "2288ae5d015beb1b5f5ed382500c06d015bceb9ecb2fafbcac5ec352d9c33cee",
-      "lastVerifiedAt": "2026-10-18T17:17:02.492Z"
+      "checksum": "8ba6b9238af4071c30ac62b080efc666965b192968d4b87017ba519d6446481a",
+      "lastVerifiedAt": "2026-12-02T16:50:40.138Z"
     },
     {
       "id": "foreigner_entry_stay_registration",
@@ -1077,8 +1077,8 @@
       "legalStatus": "Active Guide",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "b6d8b2052ae09f6eb808ac2feb6e2f21daed74982efbb865d020cde29fd4e4dd",
-      "lastVerifiedAt": "2026-10-18T17:17:02.498Z"
+      "checksum": "deacc168557372b9423f447b83d94a68ddd78b4e8f559e6084f98f88e068f06c",
+      "lastVerifiedAt": "2026-12-02T16:50:40.139Z"
     },
     {
       "id": "scp_fcc_official_records",
@@ -1095,8 +1095,8 @@
       "legalStatus": "Official Record",
       "sourcePriority": 1,
       "language": "en",
-      "checksum": "641613a77d7466ec43724439bb53741161bbede600e6938db212769a5916ef81",
-      "lastVerifiedAt": "2026-10-18T17:17:02.499Z"
+      "checksum": "e7a3f4dee2e94a59534aa8ea40a89d907c9e10612e9f2d12b0c1a2c7114351ce",
+      "lastVerifiedAt": "2026-12-02T16:50:40.139Z"
     },
     {
       "id": "public_offices",
@@ -1113,8 +1113,8 @@
       "legalStatus": "Active",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "fada8781354e614a4dce60f9445e98481bc15d7e642f2e5e3080b8a115784e9f",
-      "lastVerifiedAt": "2026-10-18T17:17:02.501Z"
+      "checksum": "6843a6bff8e8508a5b866c5d233586229fd72c4a5ed8580f9874f11a4476002d",
+      "lastVerifiedAt": "2026-12-02T16:50:40.145Z"
     },
     {
       "id": "citizen_official_procedures",
@@ -1131,8 +1131,8 @@
       "legalStatus": "Active Guide",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "7122c237fff68114414f49e37c02412c71bf72f780360967ae0f4b3f33c77344",
-      "lastVerifiedAt": "2026-10-18T17:17:02.504Z"
+      "checksum": "ac892a05dc447b2f91fdf9c6acd2ddfe892a1519b0b7e0afdc5bd9d0957719f7",
+      "lastVerifiedAt": "2026-12-02T16:50:40.147Z"
     },
     {
       "id": "lhc_fulltext_2026",
@@ -1150,7 +1150,7 @@
       "sourcePriority": "official",
       "language": "en",
       "checksum": "61acf9d1da843e61ed8fa24763e4292cb513320e0976b243d84139aec01b5561",
-      "lastVerifiedAt": "2026-10-18T17:17:02.508Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.151Z"
     },
     {
       "id": "lhc_index_2026",
@@ -1168,7 +1168,7 @@
       "sourcePriority": "official",
       "language": "en",
       "checksum": "f7c2766750e6ba55d886eb6a3849c1f679c74868aa9f2b54a9bf6df4ac680eb6",
-      "lastVerifiedAt": "2026-10-18T17:17:02.642Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.272Z"
     },
     {
       "id": "ihc_fulltext_2026",
@@ -1186,7 +1186,7 @@
       "sourcePriority": "official",
       "language": "en",
       "checksum": "4608460f8045f4aa07c249ac1c72e04f31442eb6b5d0a59acbb52a753ba469fe",
-      "lastVerifiedAt": "2026-10-18T17:17:02.646Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.273Z"
     },
     {
       "id": "ihc_index_2026",
@@ -1204,7 +1204,7 @@
       "sourcePriority": "official",
       "language": "en",
       "checksum": "d0ca2b7142d6ac62958da956a7efa47b7f60009da979b0290c7c3f1648107e7c",
-      "lastVerifiedAt": "2026-10-18T17:17:02.690Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.300Z"
     },
     {
       "id": "phc_fulltext_2026",
@@ -1222,7 +1222,7 @@
       "sourcePriority": "official",
       "language": "en",
       "checksum": "65c5ed5d1752fdcff63c508c5803ab262791d06e1ce2da428adbd5ec010a3d24",
-      "lastVerifiedAt": "2026-10-18T17:17:02.692Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.301Z"
     },
     {
       "id": "phc_index_2026",
@@ -1240,7 +1240,7 @@
       "sourcePriority": "official",
       "language": "en",
       "checksum": "3fc9bbde41879e79f9ffd32b21022baf7e1fe03d908fc6fe027524607d730d6c",
-      "lastVerifiedAt": "2026-10-18T17:17:02.716Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.314Z"
     },
     {
       "id": "bhc_fulltext_2026",
@@ -1258,7 +1258,7 @@
       "sourcePriority": "official",
       "language": "en",
       "checksum": "7ca705b925bb6787e9763d297ad548f9c3572a0ee5faff99de611f7ff7ec2aa2",
-      "lastVerifiedAt": "2026-10-18T17:17:02.725Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.325Z"
     },
     {
       "id": "bhc_index_2026",
@@ -1276,7 +1276,7 @@
       "sourcePriority": "official",
       "language": "en",
       "checksum": "22b3f106099ca469a00074ca9638d5021163aec081d2ed4aaf9c2102b3797292",
-      "lastVerifiedAt": "2026-10-18T17:17:02.758Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.349Z"
     },
     {
       "id": "amendment_history",
@@ -1293,8 +1293,8 @@
       "legalStatus": "Active",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "9f9e4ea58acd4e599244b1fce48da842316824d4aa88ccc5358765e90e6833d8",
-      "lastVerifiedAt": "2026-10-18T17:17:02.763Z"
+      "checksum": "865d366f8de9ffdd2da355518e45c3ee62d4931b7a48e39bd732914b080d1c5c",
+      "lastVerifiedAt": "2026-12-02T16:50:40.350Z"
     },
     {
       "id": "provincial_fulltext",
@@ -1311,8 +1311,8 @@
       "legalStatus": "Active",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "60637f1e8fc901a79dd0938ae9473509418f26037f99fe5d5b9dc7c0e2b49617",
-      "lastVerifiedAt": "2026-10-18T17:17:02.765Z"
+      "checksum": "a52be9d8118ed618043e03c8e058ead6dd0f90f3e71c30d2f29364e2ce310fe5",
+      "lastVerifiedAt": "2026-12-02T16:50:40.351Z"
     },
     {
       "id": "ajk_laws",
@@ -1329,8 +1329,8 @@
       "legalStatus": "Active",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "ca34de869b5cb7c6860c32f6672042b8044bffb976ff3b24a9a8754cf73dd5f4",
-      "lastVerifiedAt": "2026-10-18T17:17:02.767Z"
+      "checksum": "30037c74808335093b3558381f345613c51b8f909346e7d6cbcc8eb7f84a37a5",
+      "lastVerifiedAt": "2026-12-02T16:50:40.353Z"
     },
     {
       "id": "gb_laws",
@@ -1347,8 +1347,8 @@
       "legalStatus": "Active",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "6953c0df5e6df7ced7c36d525fd602afae61f6e92bf5d573b1154c52a6ff3502",
-      "lastVerifiedAt": "2026-10-18T17:17:02.768Z"
+      "checksum": "a934ec6123ec989d62a6ae36815f76388ce1d8fb950b11068839229c14f53abf",
+      "lastVerifiedAt": "2026-12-02T16:50:40.353Z"
     },
     {
       "id": "customs_act_1969",
@@ -1365,8 +1365,8 @@
       "legalStatus": "Active",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "3b0b1a49b047ca528cc4697881ebc3fcaac18bbc063fc5246045f1dc131bc841",
-      "lastVerifiedAt": "2026-10-18T17:17:02.768Z"
+      "checksum": "ddce2c52beb829649493267b891266ab4d519bc2285a2d60dfca37ab4643fd50",
+      "lastVerifiedAt": "2026-12-02T16:50:40.354Z"
     },
     {
       "id": "health_laws",
@@ -1383,8 +1383,8 @@
       "legalStatus": "Active",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "86bc53a0b44d1826fca538112b85e6ef5953f8442cf344c29160652204b99407",
-      "lastVerifiedAt": "2026-10-18T17:17:02.769Z"
+      "checksum": "7c4846e1175fbf15a74a6b44bc9ad78fda5140519204584edbb0b1ce5e30b2e5",
+      "lastVerifiedAt": "2026-12-02T16:50:40.354Z"
     },
     {
       "id": "fia_act_1974",
@@ -1401,8 +1401,8 @@
       "legalStatus": "Active",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "efecabfd53a6ad824581af543f89a2c9705a548c048be0bbdae77efd86a76315",
-      "lastVerifiedAt": "2026-10-18T17:17:02.770Z"
+      "checksum": "4fdf8abf027da1629f805e1b5101892a1c186a4a28e60a08e28163fe7e2f4f88",
+      "lastVerifiedAt": "2026-12-02T16:50:40.354Z"
     },
     {
       "id": "admin_service_laws",
@@ -1419,8 +1419,8 @@
       "legalStatus": "Active",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "613cf7b01712e4dc36326e2a17c0fd43623bb67ccc8f5e1234909b6276d51a18",
-      "lastVerifiedAt": "2026-10-18T17:17:02.771Z"
+      "checksum": "50d56ee439a2d876bdee5ccd335aba48409142a6d8457cec31a9b1cc89e146b6",
+      "lastVerifiedAt": "2026-12-02T16:50:40.355Z"
     },
     {
       "id": "torts_laws",
@@ -1437,8 +1437,8 @@
       "legalStatus": "Active",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "b3024297e40850e18a075baa542917f3ace12467407d7ec0b27e21c6bd02c8e3",
-      "lastVerifiedAt": "2026-10-18T17:17:02.772Z"
+      "checksum": "78fc8491a4ce5a7535361228232e06c899710ad956bd90e3f53638b4b7a83edd",
+      "lastVerifiedAt": "2026-12-02T16:50:40.355Z"
     },
     {
       "id": "civic_workflows",
@@ -1455,8 +1455,8 @@
       "legalStatus": "Active Guide",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "554576d8694e7008de27145412ea54fb7cfe5c463bfc6312b67797987fb273cf",
-      "lastVerifiedAt": "2026-10-18T17:17:02.773Z"
+      "checksum": "05744f3c3bf38e3f0fdee02a06d7ce028744c8194ca4c1419ee884f890a76c4d",
+      "lastVerifiedAt": "2026-12-02T16:50:40.355Z"
     },
     {
       "id": "poa_laws",
@@ -1473,8 +1473,8 @@
       "legalStatus": "Active",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "59921a424842bde7651510737a6e8e128b43f6b3adb10f08e555e0f4db75aceb",
-      "lastVerifiedAt": "2026-10-18T17:17:02.774Z"
+      "checksum": "b2953e16fa88b69a09684c5f630cf185501174c5fc7401462613c6c3ce22d69c",
+      "lastVerifiedAt": "2026-12-02T16:50:40.356Z"
     },
     {
       "id": "foreigner_residence_work_study",
@@ -1491,8 +1491,8 @@
       "legalStatus": "Active Guide",
       "sourcePriority": 2,
       "language": "en",
-      "checksum": "6c5af9b72f99b728e5f6c08754fab9fc046cdc1f1de5284242ae4e5872e812fb",
-      "lastVerifiedAt": "2026-10-18T17:17:02.775Z"
+      "checksum": "b4ba4dc80b2dc4cf35e7fc28c02abf9f980b13a19376891112075e490ae40322",
+      "lastVerifiedAt": "2026-12-02T16:50:40.357Z"
     },
     {
       "id": "edu_admissions_fees",
@@ -1510,7 +1510,7 @@
       "sourcePriority": 2,
       "language": "en",
       "checksum": "c14448691cd81930bc56372a7f1aef8bc18f2faa708405635434e1624d304db4",
-      "lastVerifiedAt": "2026-10-18T17:17:02.775Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.358Z"
     },
     {
       "id": "edu_academic_rules",
@@ -1528,7 +1528,7 @@
       "sourcePriority": 2,
       "language": "en",
       "checksum": "72759f7f375277b8fd2bbd02789c86320fa236ac85364fa45f4df70921876297",
-      "lastVerifiedAt": "2026-10-18T17:17:02.778Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.358Z"
     },
     {
       "id": "edu_anti_harassment",
@@ -1546,7 +1546,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "e4389cd58502395b8caf598711b7209789398ff5fa06406df44ce03ec5a3ef33",
-      "lastVerifiedAt": "2026-10-18T17:17:02.781Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.359Z"
     },
     {
       "id": "edu_discipline_grievance",
@@ -1564,7 +1564,7 @@
       "sourcePriority": 2,
       "language": "en",
       "checksum": "2eebab68003a058fb003fe43e6178ad7f83f54789751ec27766a57fe0c8a84df",
-      "lastVerifiedAt": "2026-10-18T17:17:02.782Z",
+      "lastVerifiedAt": "2026-12-02T16:50:40.360Z",
       "note": "University-specific — runtime answer must reference applicable regulations"
     },
     {
@@ -1583,7 +1583,7 @@
       "sourcePriority": 2,
       "language": "en",
       "checksum": "2023f9f487b054561735695b319b2cf8cd2a3a05380ee2220d266548a92ad4c3",
-      "lastVerifiedAt": "2026-10-18T17:17:02.783Z",
+      "lastVerifiedAt": "2026-12-02T16:50:40.367Z",
       "note": "University-specific — runtime answer must reference applicable regulations"
     },
     {
@@ -1602,7 +1602,7 @@
       "sourcePriority": 2,
       "language": "en",
       "checksum": "d04e44f84bac0e7a01c223ce9cca245954074d47435bffd3625af698cfa4b9a1",
-      "lastVerifiedAt": "2026-10-18T17:17:02.784Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.368Z"
     },
     {
       "id": "edu_scholarships",
@@ -1620,7 +1620,7 @@
       "sourcePriority": 2,
       "language": "en",
       "checksum": "036bec1d7da6331adfcc2b9d400c6e07e0aca9b91967f58a8faf08528af124c0",
-      "lastVerifiedAt": "2026-10-18T17:17:02.786Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.368Z"
     },
     {
       "id": "hec_degree_recognition",
@@ -1638,7 +1638,7 @@
       "sourcePriority": 2,
       "language": "en",
       "checksum": "c9998627a27d37bf0d4df04064bbfa8d2fe77383b289c5948d2d90844eb4a1e8",
-      "lastVerifiedAt": "2026-10-18T17:17:02.787Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.368Z"
     },
     {
       "id": "edu_transport_safety",
@@ -1656,7 +1656,7 @@
       "sourcePriority": 2,
       "language": "en",
       "checksum": "c68c0398e6a5e0ba881ddc2f48354896b8cbb360e16cf45a61fd1a5aa838f16a",
-      "lastVerifiedAt": "2026-10-18T17:17:02.797Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.369Z"
     },
     {
       "id": "edu_student_welfare",
@@ -1674,7 +1674,7 @@
       "sourcePriority": 2,
       "language": "en",
       "checksum": "3ea402f54ee5b943411952d039db7e40822f23c6141196fa1856437435cd97e5",
-      "lastVerifiedAt": "2026-10-18T17:17:02.798Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.369Z"
     },
     {
       "id": "hec_institution_recognition",
@@ -1693,7 +1693,7 @@
       "language": "en",
       "note": "Recognised-university and recognised-campus lists are reproduced as published by HEC on the retrieval date. A list can change without a new notification: re-verify before relying on an entry. \"Unaccredited Institutions\" and \"HEC NOC suspended/withdrawn\" markers are HEC’s own status labels.",
       "checksum": "b30e69cfb4edbbbc3ed3135ba3e054964d7cf1fa21f6d7b84f672776171eecbe",
-      "lastVerifiedAt": "2026-10-18T17:17:02.800Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.370Z"
     },
     {
       "id": "hec_ugep_undergraduate",
@@ -1712,7 +1712,7 @@
       "language": "en",
       "note": "Notification \"Undergraduate Education Policy\", dated Wednesday, July 12, 2023; policy text states effect from Fall 2023.",
       "checksum": "e422a16b81a6a608c5638243ca637788c8ea7e42a84ab0138d727bc30d5febbd",
-      "lastVerifiedAt": "2026-10-18T17:17:02.804Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.371Z"
     },
     {
       "id": "hec_gep_graduate",
@@ -1731,7 +1731,7 @@
       "language": "en",
       "note": "Notification \"Graduate Education Policy-2023 (GEP-2023)\", dated Monday, July 10, 2023.",
       "checksum": "da8116a01e511cb2d1820f220577df56716e563e82b82a94baa1f272104c181d",
-      "lastVerifiedAt": "2026-10-18T17:17:02.808Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.373Z"
     },
     {
       "id": "hec_laup_liberal_arts",
@@ -1750,7 +1750,7 @@
       "language": "en",
       "note": "Notification \"HEC Notification Framework for Recognition of Liberal Arts Undergraduate Programs under the HEC Undergraduate Education Policy, 2023\"; the notification PDF attached to the register is an image scan, so dates come from the HEC notification register.",
       "checksum": "8de279752d6fa4903ec3e768ea1ea2436e2af5c1588fafb999338f185efdffb6",
-      "lastVerifiedAt": "2026-10-18T17:17:02.818Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.378Z"
     },
     {
       "id": "hec_ddjdp_joint_degrees",
@@ -1769,7 +1769,7 @@
       "language": "en",
       "note": "The register lists \"Notification - Policy on Dual, Double & Joint Degree Programmes, 2026\". Both the framework text and the 2026 notification are kept; the notification is the later instrument.",
       "checksum": "b479164d82ba208952fbda81a0f3841d3004c7c619a7249ae0e2122395eb8d53",
-      "lastVerifiedAt": "2026-10-18T17:17:02.820Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.379Z"
     },
     {
       "id": "hec_etc_admission_tests",
@@ -1788,7 +1788,7 @@
       "language": "en",
       "note": "TIME-SENSITIVE: the HEC notification register records \"Mandatory Conduct of GRE/HAT General & Subject Test through HEC-ETC\" (2026-05-12) and later deferral notifications. Always read the latest register entry before stating that a test is or is not required.",
       "checksum": "ded94b8da9c44b15e7ea3b057ef0ecd97717195401112fee588d5032d934d575",
-      "lastVerifiedAt": "2026-10-18T17:17:02.823Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.381Z"
     },
     {
       "id": "hec_degree_attestation",
@@ -1807,7 +1807,7 @@
       "language": "en",
       "note": "Attestation is NOT equivalence: HEC attests a degree; the Degree Equivalence Service (DES) decides equivalence. Charges and portals change — verify on the HEC page before quoting.",
       "checksum": "f1222c727c1f5bf50eef3b1b035dc0ba96ed48eb599ca9e6719679e241aae3ee",
-      "lastVerifiedAt": "2026-10-18T17:17:02.824Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.382Z"
     },
     {
       "id": "hec_equivalence_services",
@@ -1826,7 +1826,7 @@
       "language": "en",
       "note": "Covers equivalence of Pakistani degrees, foreign degrees, and Deeni Asnad. Fees and document lists are quoted from the HEC pages on the retrieval date.",
       "checksum": "7f4f48a4042515dcfb2be07c16cb5e4448336a6f62d264611eba673c6ea97df2",
-      "lastVerifiedAt": "2026-10-18T17:17:02.825Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.383Z"
     },
     {
       "id": "hec_deeni_asnad_equivalence",
@@ -1845,7 +1845,7 @@
       "language": "en",
       "note": "Includes the HEC notification on recognition of Shahadat-ul-Alia (Urdu original; the page also carries an image-only notice). Deeni equivalence is decided by the HEC Equivalence Committee for Deeni Degrees.",
       "checksum": "633c79a4be3f05d58480f755078f033a5a7d125dcda6d46fa3b2f0a440d180fc",
-      "lastVerifiedAt": "2026-10-18T17:17:02.830Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.384Z"
     },
     {
       "id": "hec_fee_refund_policy",
@@ -1864,7 +1864,7 @@
       "language": "en",
       "note": "CAUTION: the \"National Fee Refund Policy.pdf\" and \"Fee-Refund-Policy.pdf\" notification attachment published on the HEC site are image-only scans with no text layer; the machine-readable policy text here is the Refund-Policy.pdf that HEC also publishes, plus the HEC policy page statement.",
       "checksum": "aa9afef11f6303cb811dd4b7c1be7b5830be4f26d9f1f70ec0399e88ea792241",
-      "lastVerifiedAt": "2026-10-18T17:17:02.832Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.385Z"
     },
     {
       "id": "hec_harassment_policy",
@@ -1883,7 +1883,7 @@
       "language": "en",
       "note": "Complaint routing inside an HEI (internal complaints committee, Ombudsperson, HEC escalation) is set out in the policy text. Institutional implementations differ; do not read a university’s committee as the HEC rule.",
       "checksum": "6345cee1380c0b817bed7a66c844a4e95c0cb55f61e24c997f32eda104d84980",
-      "lastVerifiedAt": "2026-10-18T17:17:02.834Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.386Z"
     },
     {
       "id": "hec_student_welfare_policies",
@@ -1902,7 +1902,7 @@
       "language": "en",
       "note": "Three separate HEC policies kept in one document because students ask about them together. Each section carries its own source URL.",
       "checksum": "4d536b2b435e6c66115c0be82f3b5f091e4f8e76b7845879a5ae1e371028fc37",
-      "lastVerifiedAt": "2026-10-18T17:17:02.838Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.387Z"
     },
     {
       "id": "hec_student_support_programs",
@@ -1921,7 +1921,7 @@
       "language": "en",
       "note": "TIME-SENSITIVE: these HEC pages carry their own status text (for example \"The project is closed for further intake\", or an offer \"valid till June 30, 2023\"). Status is reproduced exactly as HEC published it and must be re-checked before advising a student.",
       "checksum": "5d74b3d90f0b0cac50f28b0a2cb8fcde7c06388cd134a23a402cb1235b91210a",
-      "lastVerifiedAt": "2026-10-18T17:17:02.847Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.398Z"
     },
     {
       "id": "hec_odl_policy",
@@ -1940,7 +1940,7 @@
       "language": "en",
       "note": "ODL recognition, programme approval and delivery-mode limits come from this policy; the notification attachment \"ODL-Policy.pdf\" is an image scan, so the circulated policy PDF is used.",
       "checksum": "66cbcccaa4d104157a87b6381525be60f706fd3fd7937799dd519e417775c636",
-      "lastVerifiedAt": "2026-10-18T17:17:02.852Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.401Z"
     },
     {
       "id": "hec_tne_transnational",
@@ -1959,7 +1959,7 @@
       "language": "en",
       "note": "SUPERSESSION: the register dates the TNE Policy notification to 2024-09-09 and the amendments notification to 2026-05-13 — the amendments are the later instrument. \"Institution-Accredited-under-the-Old-TNE-Policy\" is explicitly the old regime.",
       "checksum": "5c5da51145a3af34c938bf89af291a7d56bcaf6ee21677c0af0caaea09eb880d",
-      "lastVerifiedAt": "2026-10-18T17:17:02.865Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.408Z"
     },
     {
       "id": "hec_quality_assurance",
@@ -1978,7 +1978,7 @@
       "language": "en",
       "note": "HEC publishes annual QAA targets as spreadsheets; only the narrative framework pages are in the corpus.",
       "checksum": "322e33ee44949babc2f773eae46b20b151191bbd424e9e6e16a73f51812d63ac",
-      "lastVerifiedAt": "2026-10-18T17:17:02.880Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.419Z"
     },
     {
       "id": "hec_pqf_qualifications",
@@ -1997,7 +1997,7 @@
       "language": "en",
       "note": "ISCED 2011 was circulated by HEC as a notification attachment (dated in the HEC register) and is the classification reference behind PQF level mappings.",
       "checksum": "b7a124c713d7c2fc7db9213e8b643f8841848207414c2632fba97ab3b3c2724d",
-      "lastVerifiedAt": "2026-10-18T17:17:02.883Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.420Z"
     },
     {
       "id": "hec_curriculum_revision",
@@ -2016,7 +2016,7 @@
       "language": "en",
       "note": "Discipline model curricula are published as Word documents by HEC and are not machine-readable here; the corpus keeps the HEC process pages only.",
       "checksum": "5590c7a07577daba53a7aac19dfcdd57016efecc7db222fb5c19dd4d3b3f2c6c",
-      "lastVerifiedAt": "2026-10-18T17:17:02.904Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.426Z"
     },
     {
       "id": "hec_anti_plagiarism",
@@ -2035,7 +2035,7 @@
       "language": "en",
       "note": "The notification attachment \"Notification-ANTI-PLAGIARISM-POLICY.pdf\" is an image scan; the policy text used is HEC’s published Plagiarism-Policy.pdf plus the Plagiarism Directorate SOPs.",
       "checksum": "1a2abbaa240f64a695bf74c32972712978a1e3d9cd6ca30ef645e98d151f693d",
-      "lastVerifiedAt": "2026-10-18T17:17:02.906Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.427Z"
     },
     {
       "id": "hec_genai_academic_integrity",
@@ -2054,7 +2054,7 @@
       "language": "en",
       "note": "GenAI rules interact with the Anti-Plagiarism Policy: read both before advising on AI-assisted submissions.",
       "checksum": "50d2c5d5096bf8ca756227a8afdb6f228850219da93320949155bb0742fcf5e8",
-      "lastVerifiedAt": "2026-10-18T17:17:02.914Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.431Z"
     },
     {
       "id": "hec_research_publications",
@@ -2073,7 +2073,7 @@
       "language": "en",
       "note": "SUPERSESSION: HEC also publishes the unamended \"HEC Journals and Publication Policy 2024\" and the notification attachment \"Journals-Publications-Policy2024.pdf\" (image scan). Version 2.0 as amended is the later instrument and governs.",
       "checksum": "2304255ca0c9080e99cb650c052a03ad8354ddd2c73c91f6d19988ee6df44a8d",
-      "lastVerifiedAt": "2026-10-18T17:17:02.918Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.443Z"
     },
     {
       "id": "hec_faculty_appointment",
@@ -2092,7 +2092,7 @@
       "language": "en",
       "note": "Eligibility for appointment is HEC framework text; individual HEI statutes add requirements on top of it.",
       "checksum": "a112f24fb3d0acdfb4f59549a249eda46aad7fe34d5249962df7f057ac9a27ae",
-      "lastVerifiedAt": "2026-10-18T17:17:02.928Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.449Z"
     },
     {
       "id": "hec_notifications_register",
@@ -2111,7 +2111,7 @@
       "language": "en",
       "note": "This is the register used to decide which version of an HEC rule is current. Entries are title + notification date exactly as HEC publishes them.",
       "checksum": "53f3d18e352256ed12424ef70a9dab535a84763f52ed97e50bad580570891611",
-      "lastVerifiedAt": "2026-10-18T17:17:02.939Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.453Z"
     },
     {
       "id": "sindh_higher_education_laws",
@@ -2129,7 +2129,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "455ae0f5566b678a75e98b76c69972b24458bec86e0b1bd6282678dd57722115",
-      "lastVerifiedAt": "2026-10-18T17:17:02.940Z",
+      "lastVerifiedAt": "2026-12-02T16:50:40.454Z",
       "sourceNotes": "Sections are attributed per page in the corpus file (rules-regulation and scholarships). The previously recorded https://sindhhec.gov.pk/hec-act/ returns HTTP 404 (verified 2026-10-12) and contributed no indexed content."
     },
     {
@@ -2148,7 +2148,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "6a74af04ea416ea3ef69efa4620469662dd2847d6630556161c61721af5f7047",
-      "lastVerifiedAt": "2026-10-18T17:17:02.941Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.455Z"
     },
     {
       "id": "hec_recognized_campuses_sindh",
@@ -2166,7 +2166,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "a7a710602de9d28a3931d82ea8e7ea5937569f0c661f825992e849b927340f6d",
-      "lastVerifiedAt": "2026-10-18T17:17:02.942Z",
+      "lastVerifiedAt": "2026-12-02T16:50:40.455Z",
       "sourceNotes": "Provincial/federal coverage build. Linked attachments not downloaded; scope limits are recorded inside each section."
     },
     {
@@ -2185,7 +2185,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "f6bed0d31489472d1627a9f725fbbfac1169d9c6bbd90712a798a708d105296b",
-      "lastVerifiedAt": "2026-10-18T17:17:02.943Z",
+      "lastVerifiedAt": "2026-12-02T16:50:40.456Z",
       "sourceNotes": "Provincial/federal coverage build. Linked attachments not downloaded; scope limits are recorded inside each section."
     },
     {
@@ -2204,7 +2204,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "27036589832eeafcc7a5e948859930c862c931f5be90540a84522d644da644aa",
-      "lastVerifiedAt": "2026-10-18T17:17:02.945Z",
+      "lastVerifiedAt": "2026-12-02T16:50:40.457Z",
       "sourceNotes": "Provincial/federal coverage build. Linked attachments not downloaded; scope limits are recorded inside each section."
     },
     {
@@ -2223,7 +2223,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "664f38ba47712a68a5ed85104a258d7cc00b60a1d650e1fc2ac20babad2ebbb6",
-      "lastVerifiedAt": "2026-10-18T17:17:02.946Z",
+      "lastVerifiedAt": "2026-12-02T16:50:40.457Z",
       "sourceNotes": "Provincial/federal coverage build. Linked attachments not downloaded; scope limits are recorded inside each section."
     },
     {
@@ -2242,7 +2242,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "0d03186ed663f00c063a8f3a0dff0d04f73dedd35b52a2f520c107c050d194fd",
-      "lastVerifiedAt": "2026-10-18T17:17:02.947Z",
+      "lastVerifiedAt": "2026-12-02T16:50:40.458Z",
       "sourceNotes": "Provincial/federal coverage build. Linked attachments not downloaded; scope limits are recorded inside each section."
     },
     {
@@ -2261,7 +2261,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "1d86051a306deb383d51d361d94e7110ac20e8dc61b7f0e9e11e232d6aafc926",
-      "lastVerifiedAt": "2026-10-18T17:17:02.948Z",
+      "lastVerifiedAt": "2026-12-02T16:50:40.458Z",
       "sourceNotes": "Provincial/federal coverage build. Linked attachments not downloaded; scope limits are recorded inside each section."
     },
     {
@@ -2280,7 +2280,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "3e021a1a0b3d0881d4165bbe40c495fe7d326d14e3406251b27519d1f55a2d71",
-      "lastVerifiedAt": "2026-10-18T17:17:02.949Z",
+      "lastVerifiedAt": "2026-12-02T16:50:40.458Z",
       "sourceNotes": "Provincial/federal coverage build. Linked attachments not downloaded; scope limits are recorded inside each section."
     },
     {
@@ -2299,7 +2299,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "c938ca24dc08820d8dd76e7ad351162ce011fcd174be035ff527241bc267be54",
-      "lastVerifiedAt": "2026-10-18T17:17:02.950Z",
+      "lastVerifiedAt": "2026-12-02T16:50:40.458Z",
       "sourceNotes": "Provincial/federal coverage build. Linked attachments not downloaded; scope limits are recorded inside each section."
     },
     {
@@ -2318,7 +2318,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "a7e8d6e66ef71a601d21b85c3f7c08564c7209bd3bd71a97719eea91d1bc5c28",
-      "lastVerifiedAt": "2026-10-18T17:17:02.950Z",
+      "lastVerifiedAt": "2026-12-02T16:50:40.459Z",
       "sourceNotes": "Education equity build. Full policy PDF not retrieved; objectives only, no institution-level facility claim."
     },
     {
@@ -2337,7 +2337,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "07ecfeda4c83a40d923b1a20c2e1e450335b63c00826cdf671d61dd9b5658915",
-      "lastVerifiedAt": "2026-10-18T17:17:02.951Z",
+      "lastVerifiedAt": "2026-12-02T16:50:40.459Z",
       "sourceNotes": "Education equity build. Kept separate from Ehsaas/ASIP, USAID, provincial and PBM schemes. No intake dates published."
     },
     {
@@ -2356,7 +2356,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "00ce47204342186b410ac4f15ebbf262de273e0081a51c4934c2c02852b59307",
-      "lastVerifiedAt": "2026-10-18T17:17:02.952Z",
+      "lastVerifiedAt": "2026-12-02T16:50:40.459Z",
       "sourceNotes": "Education equity build. Income ceiling and disability amounts belong to IFA General / Special Friends, not IFA Education; stated inside the record."
     },
     {
@@ -2375,7 +2375,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "e2667f59a4483731d084d23d419bb42664eb20916d54e177bebf501cb0980811",
-      "lastVerifiedAt": "2026-10-18T17:17:02.953Z",
+      "lastVerifiedAt": "2026-12-02T16:50:40.460Z",
       "sourceNotes": "Education equity build. Act/regulation text and programme-level eligibility not retrieved."
     },
     {
@@ -2394,7 +2394,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "5e803087084166b9260473eac455c9ef930444e5092aae692d39c97af6cba8b7",
-      "lastVerifiedAt": "2026-10-18T17:17:02.954Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.460Z"
     },
     {
       "id": "bisp_8171_programme_procedures",
@@ -2412,7 +2412,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "675efdbe809b1229374a3add47af406accbee71d146cfb2f7c353194d73aab10",
-      "lastVerifiedAt": "2026-10-18T17:17:02.955Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.461Z"
     },
     {
       "id": "gcuh_admission_policy_2026_27",
@@ -2430,7 +2430,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "1667d977e626677629671bb8411a69645fd09cde9ac5602cadb2372ee96c82d5",
-      "lastVerifiedAt": "2026-10-18T17:17:02.958Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.463Z"
     },
     {
       "id": "gcuh_fee_structure_and_schedule",
@@ -2448,7 +2448,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "6e3613d596b98a612635948857ca76c351b9d8eddb86b6f21a0c34b5fca4f24e",
-      "lastVerifiedAt": "2026-10-18T17:17:02.961Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.463Z"
     },
     {
       "id": "gcuh_postgraduate_admission_rules",
@@ -2466,7 +2466,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "a4388ca2f2286a4eb677aac8d3b72008e59c725f5ec6aaccd94f1c013eec20ac",
-      "lastVerifiedAt": "2026-10-18T17:17:02.963Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.474Z"
     },
     {
       "id": "gcuh_quality_governance_units",
@@ -2484,7 +2484,7 @@
       "sourcePriority": 1,
       "language": "en",
       "checksum": "c8dc7271b866948989da4614636288a48c9ee63eb7a09f4e1d325924e3673369",
-      "lastVerifiedAt": "2026-10-18T17:17:02.965Z"
+      "lastVerifiedAt": "2026-12-02T16:50:40.475Z"
     }
   ]
 }

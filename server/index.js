@@ -37,6 +37,8 @@ import { renderUrduOfflineDocument } from './docUrdu.js';
 import { fillCourtLineTokens } from './courtLineTokens.js';
 import { asksForeignRule, foreignRuleSubject } from './askedJurisdiction.js';
 import { traceEnabled, buildAnswerTrace } from './answerTrace.js';
+import { runStudentRightsAgent, validateStudentAgentInput, normalizeStudentAgentHistory } from './studentAgent.js';
+import { isGeminiConfigured, listAvailableGeminiModels, GEMINI_STUDENT_MODEL, GeminiConfigError, GeminiUpstreamError } from './geminiClient.js';
 
 dotenv.config();
 
@@ -64,7 +66,7 @@ function promptCourtLine(structure, details) {
 }
 
 const app = express();
-const PORT = process.env.PORT || 3001;
+const PORT = process.env.INSAF_PORT || (process.env.NGINX_PORT && process.env.PORT === process.env.NGINX_PORT ? 3000 : process.env.PORT) || 3000;
 
 // §5E: Express advertises itself by default; the version is of no use to a client
 // and only helps an attacker fingerprint the stack.
@@ -77,8 +79,8 @@ if (process.env.TRUST_PROXY) {
   app.set('trust proxy', Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
 }
 
-// P21 security: CORS is restricted to local development origins and the
-// configured production app URL. Non-browser clients (no Origin header) pass.
+// P21 security: CORS is restricted to local development origins, AI Studio
+// preview hosts, and the configured production app URL. Non-browser clients pass.
 const APP_URL = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
 app.use(cors({
   origin(origin, callback) {
@@ -86,7 +88,7 @@ app.use(cors({
     try {
       const host = new URL(origin).hostname;
       const normalized = origin.replace(/\/+$/, '');
-      if (host === 'localhost' || host === '127.0.0.1' || (APP_URL && normalized === APP_URL)) {
+      if (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.run.app') || (APP_URL && normalized === APP_URL)) {
         return callback(null, true);
       }
     } catch {
@@ -152,10 +154,13 @@ function traceDiagnostics(req, res, next) {
 }
 app.use(traceDiagnostics);
 
-// P21 security: baseline response headers for every API route
+// P21 security: baseline response headers for every API route (and safe defaults
+// for static SPA pages without blocking embedded iframe previews).
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'DENY');
+  if (req.path.startsWith('/api/')) {
+    res.setHeader('X-Frame-Options', 'DENY');
+  }
   res.setHeader('Referrer-Policy', 'no-referrer');
   // microphone must stay available to our own origin — the Voice Agent is
   // browser Web Speech and has no other capture path. An empty list here would
@@ -3782,7 +3787,8 @@ const AGENT_ROUTE_MANIFEST = [
   { id: 'vault', label: 'My Vault' },
   { id: 'settings', label: 'Settings' },
   { id: 'language', label: 'Language Settings' },
-  { id: 'voice', label: 'Voice Assistant' }
+  { id: 'voice', label: 'Voice Assistant' },
+  { id: 'student', label: 'Student Rights Agent' }
 ];
 
 /**
@@ -4276,6 +4282,97 @@ ${contextStr}`;
   }
 });
 
+// Dedicated Gemini-powered Student Rights AI Agent status & chat endpoints.
+// Never exposes keys and never fabricates answers when GEMINI_API_KEY is missing.
+app.get('/api/ai/student-agent/status', asyncRoute(async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const configured = isGeminiConfigured();
+  if (!configured || req.query.probe !== '1') {
+    return res.json({
+      configured,
+      model: GEMINI_STUDENT_MODEL,
+    });
+  }
+  const discovery = await listAvailableGeminiModels({ forceRefresh: true });
+  return res.json({
+    configured,
+    model: GEMINI_STUDENT_MODEL,
+    primaryModelListed: discovery.models.includes(GEMINI_STUDENT_MODEL),
+    availableModels: discovery.models,
+    discoveryError: discovery.error,
+  });
+}));
+
+app.post('/api/ai/student-agent', rateLimiterMiddleware, asyncRoute(async (req, res) => {
+  const body = req.body;
+  const validationError = validateStudentAgentInput(body, {
+    maxQueryLength: MAX_QUERY_LENGTH,
+    maxHistoryItems: MAX_HISTORY_ITEMS,
+    maxHistoryItemLength: MAX_HISTORY_ITEM_LENGTH,
+    allowedLanguages: ALLOWED_LANGUAGES,
+  });
+  if (validationError) {
+    return res.status(400).json({ error: validationError, code: 'INVALID_REQUEST' });
+  }
+  const message = body.message.trim();
+  const normalizedHistory = normalizeStudentAgentHistory(body.history, {
+    maxItems: MAX_HISTORY_ITEMS,
+    maxItemLength: MAX_HISTORY_ITEM_LENGTH,
+  });
+
+  checkCacheInvalidation();
+  metrics.requestCount++;
+
+  try {
+    const result = await runStudentRightsAgent({
+      message,
+      history: normalizedHistory,
+      preferredLanguage: body.preferredLanguage,
+      answerLevel: body.answerLevel,
+      context: body.context || null,
+      resolveLanguageFn: resolveChatLanguage,
+    });
+    metrics.aiGeneratedResponses++;
+    logTimings('/api/ai/student-agent', result.timings);
+    return res.json({
+      ...result,
+      ...(!IS_PRODUCTION ? { debugTimings: result.timings } : {}),
+    });
+  } catch (err) {
+    // AI Studio's reverse proxy (Nginx) intercepts 403/502/503/504 and replaces the JSON body
+    // with warmup.html/forbidden.html at HTTP 200. Use 424 (missing prerequisite) / 429 / 500
+    // so the real JSON error and code always reach the frontend intact.
+    if (err instanceof GeminiConfigError) {
+      return res.status(424).json({
+        error: err.message,
+        code: err.code,
+        configured: false,
+        model: GEMINI_STUDENT_MODEL,
+      });
+    }
+    if (err instanceof GeminiUpstreamError) {
+      const safeStatus = err.status === 429 ? 429 : 500;
+      return res.status(safeStatus).json({
+        error: err.message,
+        code: err.code,
+        configured: true,
+        upstreamStatus: err.upstreamStatus || err.status || null,
+        upstreamDetail: err.upstreamDetail || null,
+        model: GEMINI_STUDENT_MODEL,
+        ...(Array.isArray(err.attempts) && err.attempts.length
+          ? { attemptedModels: err.attempts }
+          : {}),
+      });
+    }
+    console.error('[Backend] Student Rights Agent error:', err?.message || err);
+    return res.status(500).json({
+      error: 'The Student Rights AI Agent encountered an unexpected server error.',
+      code: 'STUDENT_AGENT_FAILED',
+    });
+  }
+}));
+
+
 
 // P-AR cloud readiness: in a production / single-container deployment the same
 // Express service also serves the built frontend (dist/) so ONE cloud service
@@ -4330,7 +4427,7 @@ if (!IS_SERVERLESS) {
     }
   });
 
-  httpServer.listen(PORT, () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`[Insaaf AI Backend] Server running cleanly on port ${PORT}`);
   });
 }
