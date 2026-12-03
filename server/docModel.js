@@ -1337,10 +1337,17 @@ export function assessDocumentReadability(text) {
   const letterRatio = (latin + arabic) / sample.length;
   const wordRatio = tokens.length ? wordTokens.length / tokens.length : 0;
   const spaceRatio = spaces / sample.length;
+  const nonTableNumTokens = allTokens.filter(t => !/^[\d.,;:()\/%#\-\u2013\u2014]+$/.test(t));
+  const tableNumCount = allTokens.length - nonTableNumTokens.length;
+  const tableWordRatio = nonTableNumTokens.length ? wordTokens.length / nonTableNumTokens.length : 0;
+  const hasCodePunctuation = /[{}=<>]/.test(sample);
+  const isStructuredNumericTable = !isContentsPage && !hasCodePunctuation
+    && tableNumCount >= 6 && wordTokens.length >= 12
+    && letterRatio >= 0.35 && spaceRatio >= 0.06 && tableWordRatio >= 0.65;
   if (alnumRatio < 0.55) return { readable: false, reason: 'notText' };
   if (arabic > 0 && letterRatio >= 0.4) return { readable: true, reason: '' };
-  if (letterRatio < 0.55 && wordRatio < 0.5) return { readable: false, reason: 'numbers' };
-  if (wordRatio < 0.45 || spaceRatio < 0.06) return { readable: false, reason: 'notLanguage' };
+  if (letterRatio < 0.55 && wordRatio < 0.5 && !isStructuredNumericTable) return { readable: false, reason: 'numbers' };
+  if ((wordRatio < 0.45 && !isStructuredNumericTable) || spaceRatio < 0.06) return { readable: false, reason: 'notLanguage' };
   return { readable: true, reason: '' };
 }
 
@@ -1461,7 +1468,7 @@ export function analyzeDocumentText(text, question, opts = {}) {
 
 // --- Part S: mandatory footer for every AI-generated document ----------------
 export const INSAF_DOC_FOOTER = `<div style="margin-top:48px; padding-top:12px; border-top:1px solid #d1d5db; text-align:center; font-size:0.8em; color:#6b7280; font-family:'Times New Roman', serif;">
-  <p style="margin:0; font-weight:bold; color:#374151;">Prepared with Insaaf AI</p>
+  <p style="margin:0; font-weight:bold; color:#374151;">Prepared with INSAaf AI</p>
   <p style="margin:4px 0 0;">AI-assisted draft for guidance only &mdash; not legal advice and not filed with any court or authority. Please verify all details and consult a registered advocate before use.</p>
 </div>`;
 

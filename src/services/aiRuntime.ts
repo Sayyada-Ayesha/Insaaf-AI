@@ -301,7 +301,7 @@ export interface DraftFromRequestResult {
   isOffline?: boolean;
 }
 
-export async function generateDraftFromRequest(requestText: string, preferredLanguage?: 'en' | 'ur'): Promise<DraftFromRequestResult> {
+export async function generateDraftFromRequest(requestText: string, preferredLanguage?: SupportedLanguage): Promise<DraftFromRequestResult> {
   const res = await fetch('/api/ai/generate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -750,7 +750,7 @@ export interface IntakeSummary {
 
 export async function askLegalAgent(
   message: string,
-  preferredLanguage?: 'en' | 'roman_urdu',
+  preferredLanguage?: SupportedLanguage,
   context?: AgentContext | null,
   history: { role: string; content: string }[] = []
 ): Promise<AgentReply> {
@@ -1098,7 +1098,7 @@ export function normalizeStudentHistory(
 
 export async function askStudentRightsAgent(
   message: string,
-  preferredLanguage?: 'en' | 'roman_urdu',
+  preferredLanguage?: SupportedLanguage,
   context?: AgentContext | null,
   history: readonly unknown[] | null | undefined = []
 ): Promise<StudentAgentResponse> {

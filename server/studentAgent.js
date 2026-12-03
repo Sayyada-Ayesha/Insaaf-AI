@@ -381,9 +381,12 @@ function buildSystemInstruction({
   intakeMissing,
 }) {
   const isRoman = activeLang === 'roman_urdu';
+  const isUrdu = activeLang === 'ur';
   const langRule = isRoman
     ? 'LANGUAGE: Write ALL prose fields (reply, followUpQuestions, caseSummary values, draftSuggestion.title) strictly in ROMAN URDU (Urdu written in Latin English alphabet). Keep official English statute/policy titles and section numbers accurate. Never use Urdu script (اردو) in reply/followUpQuestions.'
-    : 'LANGUAGE: Write ALL prose fields strictly in clear, accessible ENGLISH.';
+    : isUrdu
+      ? 'LANGUAGE: Write ALL prose fields (reply, followUpQuestions, caseSummary values, draftSuggestion.title) strictly in clear, natural URDU SCRIPT (اردو). Keep official statute/policy titles or section numbers accurate where helpful.'
+      : 'LANGUAGE: Write ALL prose fields strictly in clear, accessible ENGLISH.';
 
   const foreignRuleBlock = foreignRule || isOverseas
     ? `CROSS-BORDER / STUDY ABROAD RULE: Separate Layer A (Pakistan law, HEC degree attestation/equivalence, IBCC, MOFA attestation, Pakistani embassy consular support) from Layer B (the foreign country's${foreignCountry ? ` [${foreignCountry}]` : ''} university/visa rules). Never invent foreign visa rules, deadlines, fees, or scholarships — direct the student to that country's official university/immigration portal.`
@@ -510,8 +513,8 @@ export async function runStudentRightsAgent({
   const agentContext = sanitizeAgentContext(rawContext);
   const activeLangRaw = resolveLanguageFn
     ? resolveLanguageFn(preferredLanguage, cleanMessage)
-    : (preferredLanguage === 'roman_urdu' ? 'roman_urdu' : 'en');
-  const activeLang = activeLangRaw === 'roman_urdu' ? 'roman_urdu' : 'en';
+    : (preferredLanguage === 'roman_urdu' ? 'roman_urdu' : preferredLanguage === 'ur' ? 'ur' : (/[\u0600-\u06FF]/.test(cleanMessage) ? 'ur' : 'en'));
+  const activeLang = activeLangRaw === 'roman_urdu' ? 'roman_urdu' : activeLangRaw === 'ur' ? 'ur' : 'en';
   const isRoman = activeLang === 'roman_urdu';
 
   // Resolve multi-turn thread so follow-ups carry the prior student issue into retrieval.

@@ -72,38 +72,50 @@ const STUDENT_STARTERS = [
   {
     en: "My university refused to refund my fee after I withdrew in the first week",
     roman: "Meri university ne pehle hafte admission withdraw par fee refund se inkar kar diya",
+    ur: "پہلے ہفتے داخلہ واپس لینے پر میری یونیورسٹی نے فیس واپس کرنے سے انکار کر دیا",
     labelEn: "Fee Refund Policy",
     labelRoman: "Fee Refund Rule",
+    labelUr: "فیس واپسی پالیسی",
   },
   {
     en: "I received a disciplinary show-cause notice from my department",
     roman: "Mujhe department se disciplinary show-cause notice mila hai",
+    ur: "مجھے اپنے ڈیپارٹمنٹ سے تادیبی شو کاز نوٹس ملا ہے",
     labelEn: "Show-Cause Notice",
     labelRoman: "Show-Cause Notice",
+    labelUr: "شو کاز نوٹس",
   },
   {
     en: "A faculty member or classmate is harassing me on campus / online",
     roman: "Campus ya online teacher ya student ki taraf se harassment ho rahi hai",
+    ur: "کیمپس یا آن لائن استاد یا طالب علم کی طرف سے ہراسانی ہو رہی ہے",
     labelEn: "Campus Harassment",
     labelRoman: "Harassment Shikayat",
+    labelUr: "ہراسانی کی شکایت",
   },
   {
     en: "My exam paper marks seem unfair and I want rechecking rules",
     roman: "Mere exam ke marks kam lage hain aur mujhe rechecking ka tareeqa chahiye",
+    ur: "میرے امتحان کے نمبر غیر منصفانہ لگتے ہیں اور مجھے ری چیکنگ کے قواعد جاننے ہیں",
     labelEn: "Exam Rechecking",
     labelRoman: "Exam Rechecking",
+    labelUr: "امتحانی ری چیکنگ",
   },
   {
     en: "Hostel administration is threatening abrupt eviction without notice",
     roman: "Hostel administration bina notice room khali karwane ki dhamki de rahi hai",
+    ur: "ہاسٹل انتظامیہ بغیر نوٹس اچانک کمرہ خالی کرانے کی دھمکی دے رہی ہے",
     labelEn: "Hostel Dispute",
     labelRoman: "Hostel Masla",
+    labelUr: "ہاسٹل کا مسئلہ",
   },
   {
     en: "How do I get HEC degree attestation or equivalence and a transcript?",
     roman: "HEC degree attestation, equivalence ya transcript ka tareeqa kya hai?",
+    ur: "ایچ ای سی ڈگری کی تصدیق، ایکوئیلینس یا ٹرانسکرپٹ حاصل کرنے کا طریقہ کیا ہے؟",
     labelEn: "HEC Attestation",
     labelRoman: "HEC Attestation",
+    labelUr: "ایچ ای سی تصدیق",
   },
 ];
 
@@ -112,6 +124,9 @@ const GREETING_EN =
 
 const GREETING_ROMAN =
   "Assalam-o-Alaikum! Main **Student Rights AI Agent** hoon — Pakistan ke talaba ko university aur HEC policies, bunyadi aaini haqooq, harassment se bachao, exam ya fee masail, aur official complaint drafting mein madad ke liye.\n\nApna masla tafseel se likhein (university/college ka naam, shehar aur agar koi notice ya challan hai to woh bhi batayein).";
+
+const GREETING_UR =
+  "السلام علیکم! میں **اسٹوڈنٹ رائٹس AI ایجنٹ** ہوں — پاکستان بھر کے طلبہ کو یونیورسٹی اور HEC پالیسیوں، بنیادی آئینی حقوق، ہراسانی سے تحفظ، امتحانی و فیس تنازعات اور باضابطہ شکایت تیار کرنے میں مدد کے لیے۔\n\nاپنا مسئلہ تفصیل سے بیان کریں (یونیورسٹی/کالج کا نام، شہر اور اگر کوئی نوٹس یا فیس رسید موجود ہو تو وہ بھی لکھیں)۔";
 
 export default function StudentAgentSection({
   onNavigate,
@@ -125,10 +140,12 @@ export default function StudentAgentSection({
   const { user } = useAuth();
   const currentLang = getCurrentLanguage();
   const rom = currentLang === "roman_urdu";
+  const ur = currentLang === "ur";
   const showSources = useSettings().showSourceDetails;
   useLanguageVersion();
 
-  const label = (en: string, r: string) => (rom ? r : en);
+  const label = (en: string, r: string, u?: string) => (ur && u ? u : rom ? r : en);
+  const greetingText = ur ? GREETING_UR : rom ? GREETING_ROMAN : GREETING_EN;
 
   const [configState, setConfigState] = useState<{
     checked: boolean;
@@ -137,7 +154,7 @@ export default function StudentAgentSection({
   }>({ checked: false, configured: true, error: null });
 
   const [messages, setMessages] = useState<StudentMsg[]>(() => [
-    { role: "agent", text: rom ? GREETING_ROMAN : GREETING_EN, isGreeting: true },
+    { role: "agent", text: greetingText, isGreeting: true },
   ]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -188,16 +205,16 @@ export default function StudentAgentSection({
     return () => {
       cancelled = true;
     };
-  }, [rom]);
+  }, [currentLang]);
 
   useEffect(() => {
     setMessages((prev) => {
       if (prev.length === 1 && prev[0].role === "agent" && !prev[0].isError) {
-        return [{ role: "agent", text: rom ? GREETING_ROMAN : GREETING_EN, isGreeting: true }];
+        return [{ role: "agent", text: greetingText, isGreeting: true }];
       }
       return prev;
     });
-  }, [rom]);
+  }, [currentLang]);
 
   useEffect(() => {
     const el = messagesContainerRef.current;
@@ -387,7 +404,7 @@ export default function StudentAgentSection({
   };
 
   const handleResetCase = () => {
-    setMessages([{ role: "agent", text: rom ? GREETING_ROMAN : GREETING_EN, isGreeting: true }]);
+    setMessages([{ role: "agent", text: greetingText, isGreeting: true }]);
     setAgentContext(null);
     setLatestSummary(null);
     setLatestDraftSuggestion(null);
@@ -754,11 +771,11 @@ export default function StudentAgentSection({
               <button
                 key={idx}
                 type="button"
-                onClick={() => handleSendText(rom ? s.roman : s.en)}
+                onClick={() => handleSendText(ur ? s.ur : rom ? s.roman : s.en)}
                 disabled={isLoading}
                 className="px-3 py-1.5 rounded-full bg-gray-50 border border-gray-200 text-[11px] font-bold text-gray-600 hover:border-[#01411C] hover:text-[#01411C] whitespace-nowrap shrink-0 transition-all disabled:opacity-50"
               >
-                {rom ? s.labelRoman : s.labelEn}
+                {ur ? s.labelUr : rom ? s.labelRoman : s.labelEn}
               </button>
             ))}
           </div>
@@ -780,7 +797,8 @@ export default function StudentAgentSection({
                 }}
                 placeholder={label(
                   "Describe your student rights issue (fee, exam, harassment, show-cause, hostel)...",
-                  "Apna student rights masla likhein (fee, exam, harassment, show-cause, hostel)..."
+                  "Apna student rights masla likhein (fee, exam, harassment, show-cause, hostel)...",
+                  "اپنا طلبہ حقوق کا مسئلہ بیان کریں (فیس، امتحان، ہراسانی، شو کاز، ہاسٹل)..."
                 )}
                 className="flex-1 text-sm font-medium bg-transparent outline-none placeholder:text-gray-400 py-1.5"
                 maxLength={2000}

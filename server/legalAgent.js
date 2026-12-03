@@ -262,7 +262,9 @@ export function deriveIntake(message, context = null, retrieval = null) {
  * document or outcome collected across turns stays visible in the answer
  * instead of living only in the metadata. Prints only what the intake holds.
  */
-function carriedFactsForReply(intake, message, isRoman) {
+export function carriedFactsForReply(intake, message, langOrIsRoman) {
+  const isRoman = langOrIsRoman === true || langOrIsRoman === 'roman_urdu';
+  const isUrdu = langOrIsRoman === 'ur';
   const lines = [];
   for (const f of (intake.keyFacts || []).slice(0, 4)) {
     const s = String(f || '').trim();
@@ -270,17 +272,23 @@ function carriedFactsForReply(intake, message, isRoman) {
   }
   for (const t of (intake.timeline || []).slice(-2)) {
     const s = String(t || '').trim();
-    if (s && !lines.includes(s)) lines.push(isRoman ? `Tareekh: ${s}` : `Date: ${s}`);
+    if (s && !lines.includes(s)) {
+      lines.push(isUrdu ? `تاریخ: ${s}` : isRoman ? `Tareekh: ${s}` : `Date: ${s}`);
+    }
   }
   const docs = (intake.documentsMentioned || []).map(d => String(d || '').trim()).filter(Boolean);
-  if (docs.length) lines.push(isRoman ? `Document: ${docs.slice(0, 4).join(', ')}` : `Documents: ${docs.slice(0, 4).join(', ')}`);
+  if (docs.length) {
+    lines.push(isUrdu ? `دستاویزات: ${docs.slice(0, 4).join(', ')}` : isRoman ? `Document: ${docs.slice(0, 4).join(', ')}` : `Documents: ${docs.slice(0, 4).join(', ')}`);
+  }
   if (intake.requestedOutcome) {
-    lines.push(isRoman ? `Aap ka maqsad: ${intake.requestedOutcome}` : `Outcome sought: ${intake.requestedOutcome}`);
+    lines.push(isUrdu ? `آپ کا مقصد: ${intake.requestedOutcome}` : isRoman ? `Aap ka maqsad: ${intake.requestedOutcome}` : `Outcome sought: ${intake.requestedOutcome}`);
   }
   if (!lines.length) return '';
-  const head = isRoman
-    ? '**Aap ne jo bataya (mere paas ye record hai)**'
-    : '**What you have told me (on record for this case)**';
+  const head = isUrdu
+    ? '**آپ نے جو بتایا (میرے پاس یہ ریکارڈ ہے)**'
+    : isRoman
+      ? '**Aap ne jo bataya (mere paas ye record hai)**'
+      : '**What you have told me (on record for this case)**';
   return `${head}\n${lines.slice(0, 7).map(l => `- ${l}`).join('\n')}`;
 }
 

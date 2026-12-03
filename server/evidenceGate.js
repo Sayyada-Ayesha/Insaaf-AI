@@ -735,10 +735,12 @@ export function evaluateEvidence(userQuery, retrieval, opts = {}) {
     // "discrimination" (rights) or "child" (family/province) when the record is
     // a verified education/examination/grievance document.
     const EDUCATION_ASK_RE = /\b(?:teacher\w*|professor\w*|lecturer\w*|ustad|universit(?:y|ies)|colleges?|schools?|students?|exam\w*|recheck\w*|re.?evaluat\w*|marking|grading|cgpa|hec|bise)\b|(?:استاد|ٹیچر|پروفیسر|یونیورسٹی|کالج|اسکول|امتحان)/i;
+    const CASE_LAW_ASK_RE = /\b(?:high\s+court|supreme\s+court|federal\s+shariat|case\s+law|precedent|judgment|judgement|citation|pld|scmr|clc|lhc|ihc|shc|phc|bhc)\b|(?:ہائی\s*کورٹ|سپریم\s*کورٹ|وفاقی\s*شرعی\s*عدالت|عدالتی\s*فیصلہ)/i;
     const subjectOverridden = subj.checked && !subj.ok && domainOk
       && (exact >= 8
         || (OFFENCE_DOMAINS.has(domain) && OFFENCE_ASK_RE.test(String(userQuery)))
         || (domain === 'education' && EDUCATION_ASK_RE.test(String(userQuery)))
+        || (domain === 'case-law' && CASE_LAW_ASK_RE.test(String(userQuery)) && isCaseLaw(c) && ownHits >= 2)
         || (POSSESSION_ASK_RE.test(String(userQuery)) && recordNamesPossession));
     const offSubject = subj.checked && !subj.ok && !subjectOverridden;
     // Words of the resolved situation this record actually carries. Two of them,

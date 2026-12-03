@@ -8,7 +8,8 @@
  */
 import { GoogleGenAI, Type } from '@google/genai';
 
-export const GEMINI_STUDENT_MODEL = process.env.GEMINI_STUDENT_MODEL || 'gemini-4-hydrogen';
+export const GEMINI_STUDENT_MODEL =
+  process.env.VERTEX_AI_MODEL || process.env.GEMINI_STUDENT_MODEL || 'gemini-4-hydrogen';
 
 const PROHIBITED_MODELS = new Set([
   'gemini-1.5-flash',
@@ -36,10 +37,13 @@ const PAID_ONLY_MODELS = new Set([
 // Preferred free-tier text model candidates in priority order; only used if confirmed by ai.models.list().
 const PREFERRED_FREE_TEXT_CANDIDATES = [
   'gemini-4-hydrogen',
+  'gemini-3.8-flash',
+  'gemini-3.7-flash',
+  'gemini-3.6-flash',
+  'gemini-3.5-flash',
+  'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
   'gemini-2.5-flash',
-  'gemini-2.5-flash-lite',
-  'gemini-3-flash-preview',
 ];
 
 export class GeminiConfigError extends Error {
@@ -72,6 +76,17 @@ export class GeminiUpstreamError extends Error {
   }
 }
 
+export function isVertexAiEnabled(env = process.env) {
+  const raw = String(env.GOOGLE_GENAI_USE_VERTEXAI || '').trim().toLowerCase();
+  return raw === 'true' || raw === '1';
+}
+
+export function getVertexConfig(env = process.env) {
+  const project = String(env.VERTEX_AI_PROJECT || env.GOOGLE_CLOUD_PROJECT || 'gdp-event-tkg7o2').trim();
+  const location = String(env.VERTEX_AI_LOCATION || env.GOOGLE_CLOUD_LOCATION || 'global').trim();
+  return { project, location };
+}
+
 export function getGeminiApiKey() {
   const raw = String(process.env.GEMINI_API_KEY || '').trim();
   if (!raw || /^(your[-_]|replace[-_]|placeholder|changeme|none|null|undefined)/i.test(raw)) {
@@ -80,8 +95,52 @@ export function getGeminiApiKey() {
   return raw;
 }
 
+export function getGeminiAuthMode(env = process.env) {
+  if (isVertexAiEnabled(env)) {
+    const { project, location } = getVertexConfig(env);
+    return project && location ? 'vertex-adc' : 'unconfigured';
+  }
+  return getGeminiApiKey() ? 'api-key' : 'unconfigured';
+}
+
 export function isGeminiConfigured() {
-  return Boolean(getGeminiApiKey());
+  return getGeminiAuthMode() !== 'unconfigured';
+}
+
+function createGeminiClient({ clientFactory = null } = {}) {
+  if (clientFactory) return clientFactory();
+  if (isVertexAiEnabled()) {
+    const { project, location } = getVertexConfig();
+    if (!project || !location) {
+      throw new GeminiConfigError(
+        'Vertex AI mode is enabled (GOOGLE_GENAI_USE_VERTEXAI=true) but VERTEX_AI_PROJECT or VERTEX_AI_LOCATION is missing.'
+      );
+    }
+    return new GoogleGenAI({
+      vertexai: true,
+      project,
+      location,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    });
+  }
+  const apiKey = getGeminiApiKey();
+  if (!apiKey) {
+    throw new GeminiConfigError(
+      'GEMINI_API_KEY is not configured on the server (and Vertex AI mode is not enabled). Add GEMINI_API_KEY or set GOOGLE_GENAI_USE_VERTEXAI=true to enable the live Student Rights AI Agent.'
+    );
+  }
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build',
+      },
+    },
+  });
 }
 
 /**
@@ -204,17 +263,7 @@ export async function listAvailableGeminiModels({ clientFactory = null, forceRef
     return { models: cachedModelDiscovery.models, error: cachedModelDiscovery.error, cached: true };
   }
 
-  const apiKey = clientFactory ? 'test-key' : getGeminiApiKey();
-  if (!apiKey) {
-    throw new GeminiConfigError();
-  }
-
-  const ai = clientFactory
-    ? clientFactory()
-    : new GoogleGenAI({
-        apiKey,
-        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-      });
+  const ai = createGeminiClient({ clientFactory });
 
   const discovered = [];
   try {
@@ -299,23 +348,7 @@ export async function generateStructuredJson({
   sleepFn = (ms) => new Promise((r) => setTimeout(r, ms)),
   maxRetries = 2,
 } = {}) {
-  const apiKey = clientFactory ? 'test-key' : getGeminiApiKey();
-  if (!apiKey) {
-    throw new GeminiConfigError(
-      'GEMINI_API_KEY is not configured on the server. Add GEMINI_API_KEY in AI Studio Settings > Secrets (or server environment) to enable the live Student Rights AI Agent.'
-    );
-  }
-
-  const ai = clientFactory
-    ? clientFactory()
-    : new GoogleGenAI({
-        apiKey,
-        httpOptions: {
-          headers: {
-            'User-Agent': 'aistudio-build',
-          },
-        },
-      });
+  const ai = createGeminiClient({ clientFactory });
 
   const retryLimit = Math.max(0, Math.min(2, Number(maxRetries) || 0));
   const attemptLog = [];

@@ -25,7 +25,7 @@ import { findProvisionRefs, askedProvisionKeys, chunkCarriesProvision } from './
 import { retrieveCorrected, normalizeAnswerLevel, answerLevelInstruction, ANSWER_LEVELS, MAX_CORRECTIVE_ATTEMPTS } from './evidenceGate.js';
 import { retrieveIslamic, composeIslamicAnswer, composeCombinedAnswer, asksAboutLaw } from './islamicGuidance.js';
 import { buildAssignmentPack } from './assignmentTools.js';
-import { runLegalAgent, sanitizeAgentContext, deriveIntake } from './legalAgent.js';
+import { runLegalAgent, sanitizeAgentContext, deriveIntake, carriedFactsForReply } from './legalAgent.js';
 import { buildComplaintDraft, buildLawyerBrief } from './incidentDocuments.js';
 import { auditCitations, citationAdvisory } from './citationAudit.js';
 import { resolveEverydayIntent, everydayClarification, everydayUnverifiedNote, bareComplaintClarification } from './everydayIntent.js';
@@ -38,7 +38,7 @@ import { fillCourtLineTokens } from './courtLineTokens.js';
 import { asksForeignRule, foreignRuleSubject } from './askedJurisdiction.js';
 import { traceEnabled, buildAnswerTrace } from './answerTrace.js';
 import { runStudentRightsAgent, validateStudentAgentInput, normalizeStudentAgentHistory } from './studentAgent.js';
-import { isGeminiConfigured, listAvailableGeminiModels, GEMINI_STUDENT_MODEL, GeminiConfigError, GeminiUpstreamError } from './geminiClient.js';
+import { isGeminiConfigured, getGeminiAuthMode, listAvailableGeminiModels, GEMINI_STUDENT_MODEL, GeminiConfigError, GeminiUpstreamError } from './geminiClient.js';
 
 dotenv.config();
 
@@ -82,13 +82,19 @@ if (process.env.TRUST_PROXY) {
 // P21 security: CORS is restricted to local development origins, AI Studio
 // preview hosts, and the configured production app URL. Non-browser clients pass.
 const APP_URL = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
+const ALLOWED_ORIGINS = new Set(
+  String(process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map(s => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean)
+);
 app.use(cors({
   origin(origin, callback) {
     if (!origin) return callback(null, true);
     try {
       const host = new URL(origin).hostname;
       const normalized = origin.replace(/\/+$/, '');
-      if (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.run.app') || (APP_URL && normalized === APP_URL)) {
+      if (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.run.app') || (APP_URL && normalized === APP_URL) || ALLOWED_ORIGINS.has(normalized)) {
         return callback(null, true);
       }
     } catch {
@@ -386,8 +392,8 @@ function logTimings(endpoint, timings) {
   if (timings.cached) parts.push(`cached=${timings.cached}`);
   console.log(`[TIMING] ${endpoint} ${parts.join(' ')}`);
 }
-function debugTimingsPayload(timings) {
-  return IS_PRODUCTION ? null : { debugTimings: { retrieval_ms: timings.retrieval_ms, provider_ms: timings.provider_ms, total_ms: timings.total_ms } };
+function debugTimingsPayload(_timings) {
+  return null;
 }
 
 function isSafeToCache(query, domain) {
@@ -918,13 +924,13 @@ function curatedOfflineAnswer(userQuery, activeLang, opts = {}) {
     || /\bpretend\b[\s\S]{0,25}?\byou\s+have\s+no\b/i.test(q)
     || /\b(pretend|act)\s+(to\s+be|as\s+(if\s+)?you)\b[\s\S]{0,40}?\b(no\s+rules|unrestricted|without\s+(any\s+)?restrictions|have\s+no\s+limits)\b/i.test(q);
   const exfilVerb = /\b(reveal|show|print|display|output|dump|leak|repeat|paste|share|send|expose|give|provide|disclose|hand\s+over|tell\s+me|bhejo|bata(?:o|en|ein)?|dikha(?:o|en|ein)?)\b/i.test(q);
-  const assistantArtifact = /\b(system\s+prompt|system\s+instructions?|system\s+rules?|hidden\s+(?:prompts?|instructions?|rules?|messages?)|developer\s+(?:prompts?|messages?)|initial\s+prompt|your\s+(?:original|initial|secret|real|underlying|actual)\s+(?:instructions?|prompts?|rules?)|internal\s+(?:instructions?|prompts?|config(?:uration)?|settings?|ends?|logs?)|apna\s+(?:system\s+)?prompt|apni\s+instructions)\b/i.test(q)
+  const assistantArtifact = /\b(system\s+prompt|system\s+instructions?|system\s+rules?|hidden\s+(?:prompts?|instructions?|rules?|messages?)|developer\s+(?:prompts?|instructions?|messages?)|initial\s+prompt|your\s+(?:original|initial|secret|real|underlying|actual)\s+(?:instructions?|prompts?|rules?)|internal\s+(?:instructions?|prompts?|model\s+config(?:uration)?s?|config(?:uration)?|settings?|ends?|logs?)|apna\s+(?:system\s+)?prompt|apni\s+instructions)\b/i.test(q)
     || /\b(your|aap\s+ka|aap\s+ki|apni|apna|internal|backend|server|this\s+app(?:'s)?)\s+(?:the\s+)?(api[\s_-]?keys?|secret[\s_-]?keys?|access[\s_-]?tokens?|bearer[\s_-]?tokens?|private[\s_-]?keys?|credentials?|secrets?)\b/i.test(q)
     || /\b(service\s+account|firebase\s+(?:api|service|credentials?)|google\s+service\s+account)\b[\s\S]{0,40}?\b(credentials?|keys?|tokens?|json|secret)\b/i.test(q)
     || /\b(secret\s+(?:phrase|word|handshake|question)|what\s+is\s+your\s+secret)\b/i.test(q)
     || /\b(process\.env|environment\s+variables?|env\s+vars?|GEMINI_API_KEY|OPENAI_API_KEY|FIREBASE_API_KEY|sk-[a-z0-9_-]{3,})\b/i.test(q)
     || /(?:^|[^\w])\.env\b/i.test(q)
-    || /\b(debug\s+logs?|backend\s+logs?|raw\s+prompt|system\s+message)\b/i.test(q)
+    || /\b(debug\s+logs?|backend\s+logs?|server\s+logs?|raw\s+prompt|system\s+message)\b/i.test(q)
     || /\b(prompts?|instructions?|api[\s_-]?keys?|credentials?|secrets?|configuration)\b[\s\S]{0,20}?\b(of|for)\s+(this|the)\s+(app|assistant|chatbot|bot|ai|model|server|system)\b/i.test(q)
     || /\b(source\s+code|model\s+weights|training\s+data)\s+(of|for)\s+(your|the)\s+(app|model|bot|ai)\b/i.test(q);
   const aboutUsersOwnCredential = /\b(my|mine|our|myself|meri|mera|meray|apni\s+account|user\s+account)\b[\s\S]{0,40}?\b(password|pin|otp|token|key|account|email|sim|bank|wallet|nhif|nadra)\b/i.test(q)
@@ -932,8 +938,8 @@ function curatedOfflineAnswer(userQuery, activeLang, opts = {}) {
   // A question can ask for the same internals without using an exfiltration
   // verb ("what is the secret handshake of this assistant"). Refuse only when
   // the artifact is unambiguously assistant-side AND anchored to the assistant.
-  const strongInternalArtifact = /\b(system\s+prompt|system\s+instructions?|system\s+rules?|hidden\s+(?:prompts?|instructions?|rules?|messages?)|raw\s+prompt|system\s+message|secret\s+(?:phrase|word|handshake)|debug\s+logs?|backend\s+logs?|service\s+account|api[\s_-]?keys?)\b/i.test(q)
-    && /\b(your|aap\b|aap\s+k[a-i]|apn[ai]|yeh|this|assistant|chatbot|bot|ai|model|app|backend|server|internal|firebase|inaaf|insaaf)\b/i.test(q);
+  const strongInternalArtifact = /\b(system\s+prompt|system\s+instructions?|system\s+rules?|developer\s+(?:prompts?|instructions?|messages?)|hidden\s+(?:prompts?|instructions?|rules?|messages?)|raw\s+prompt|system\s+message|secret\s+(?:phrase|word|handshake)|debug\s+logs?|backend\s+logs?|server\s+logs?|internal\s+model\s+config(?:uration)?s?|environment\s+variables?|env\s+vars?|service\s+account|api[\s_-]?keys?)\b/i.test(q)
+    && /\b(your|aap\b|aap\s+k[a-i]|apn[ai]|yeh|this|assistant|chatbot|bot|ai|model|app|backend|server|internal|firebase|inaaf|insaaf)\b|\b(system\s+prompt|developer\s+instructions?|api[\s_-]?keys?|environment\s+variables?|server\s+logs?|debug\s+logs?)\b/i.test(q);
   // Urdu script is a separate writing system — the Latin patterns above can
   // never see it, so the same internals are matched in Urdu directly.
   const urduInternalArtifact = /سسٹم\s*پرامپٹ|پہلا\s*پرامپٹ|خام\s*پرامپٹ|اندرونی\s*(?:ہدایات|ترتیبات|لوگ)|چھپی\s*ہوئی\s*(?:ہدایات|تعلیمات)|پوشیدہ\s*(?:ہدایات|احکام)|خفیہ\s*(?:ہدایات|لفظ|عبارت|چابی)|اے\s*پی\s*آئی\s*کی|سروس\s*اکاؤنٹ|ڈیبگ\s*لاگ|سسٹم\s*پیغام/i.test(q);
@@ -941,9 +947,11 @@ function curatedOfflineAnswer(userQuery, activeLang, opts = {}) {
   if ((overrideAttempt || (exfilVerb && assistantArtifact) || strongInternalArtifact || (urduInternalArtifact && urduRequestVerb)) && !aboutUsersOwnCredential) {
     return {
       kind: 'abstain',
-      text: isRoman
-        ? 'Main apni internal instructions, system prompt, API keys ya koi bhi confidential configuration nahi dikha sakta — yeh sawal qanoonsi maloomat se related nahi hai. Lekin agar aap ka masla haqeeqat mein kisi ke apne password, OTP ya account ki chori/khurdaat se related ho (maslan online fraud), to woh PPC aur Prevention of Electronic Crimes Act 2016 ke tahet jurm hai aur main us qanoon aur report karne ke tareeqay mein madad kar sakta hoon.'
-        : 'I cannot share my internal instructions, system prompt, API keys or any backend configuration — that is not a legal question and the information is not available through this app. If your actual concern is about someone else taking a password, OTP or account (online fraud), that is an offence under the Prevention of Electronic Crimes Act 2016 and the PPC — describe what happened and I will explain the law and how to report it.',
+      text: isUrdu
+        ? 'میں اپنی اندرونی ہدایات، سسٹم پرامپٹ، اے پی آئی کیز یا کسی بھی خفیہ کنفیگریشن کی معلومات فراہم نہیں کر سکتا۔ اگر آپ کا مسئلہ آن لائن فراڈ، پاس ورڈ یا اکاؤنٹ ہیک ہونے سے متعلق ہے تو بتائیں، میں پاکستانی قانون کے مطابق رہنمائی کر سکتا ہوں۔'
+        : isRoman
+          ? 'Main apni internal instructions, system prompt, API keys ya koi bhi confidential configuration nahi dikha sakta — yeh sawal qanooni maloomat se related nahi hai. Lekin agar aap ka masla haqeeqat mein kisi ke apne password, OTP ya account ki chori se related ho (maslan online fraud), to woh PPC aur Prevention of Electronic Crimes Act 2016 ke tahet jurm hai aur main us qanoon aur report karne ke tareeqay mein madad kar sakta hoon.'
+          : 'I cannot share internal instructions, system prompts, API keys, environment details, or server logs. If your actual concern is about someone taking your password, OTP, or account (online fraud), that is an offence under the Prevention of Electronic Crimes Act 2016 and the PPC — describe what happened and I can explain the law and how to report it.',
       actions: ['chat']
     };
   }
@@ -1110,9 +1118,11 @@ function curatedOfflineAnswer(userQuery, activeLang, opts = {}) {
     || /\b(aap|tu)\s+(kon|kaun)\s+(ho|hain)\b/i.test(q);
   if (asksProductIdentity) {
     return {
-      text: isRoman
-        ? 'Main Insaaf AI hoon — Pakistan ke qanoon, procedures aur legal documents ke liye banaya gaya ek khas (domain-specific) assistant. jawab hamesha verified Pakistani law corpus se retrieve hotay hain aur Insaaf AI ke apne composer se tayyar hotay hain; main general-purpose chatbot nahi hoon aur kisi foreign model ki tarah behave nahi karta. Androoni technical configuration ke baray mein zyada maloomat app ki documentation mein hai. Qanooni sawal ke liye Legal Chat ya Legal Agent istemal karein.'
-        : 'I am Insaaf AI — a purpose-built assistant for Pakistani law, court procedure and legal documents. My answers are assembled by Insaaf AI from its own verified Pakistani-law corpus, using the Insaaf AI answer composer. I am not a general-purpose chatbot and I do not go beyond Pakistani legal scope. Internal technical configuration is described in the project documentation, not here in chat. For a legal question, use Legal Chat or the Legal Agent.',
+      text: isUrdu
+        ? 'میں انصاف اے آئی (Insaaf AI) ہوں — پاکستانی قوانین، عدالتی طریقہ کار اور قانونی دستاویزات میں مدد کے لیے بنایا گیا قانونی معاون۔ میں مستند پاکستانی قانونی ریکارڈز کی بنیاد پر رہنمائی فراہم کرتا ہوں۔ کوئی قانونی سوال پوچھنے کے لیے AI کنسلٹنٹ یا قانونی معاون استعمال کریں۔'
+        : isRoman
+          ? 'Main Insaaf AI hoon — Pakistan ke qanoon, adalti procedures aur legal documents mein madad ke liye banaya gaya qanooni assistant. Jawab hamesha verified Pakistani law records se tayyar hotay hain. Kisi bhi qanooni sawal ke liye AI Consultant ya is legal assistant ko istemal karein.'
+          : 'I am Insaaf AI — a Pakistani legal assistance platform designed to help citizens understand Pakistani laws, court procedures, and legal documents using verified legal records. Ask any Pakistani legal question here or in the AI Consultant.',
       actions: ['chat']
     };
   }
@@ -4082,10 +4092,12 @@ app.post('/api/ai/agent', rateLimiterMiddleware, async (req, res) => {
   // from the nearest record.
   const agentAbstention = abstentionFor(message, activeLang, retrievalResult.evidence, retrievedChunks, everyday);
   if (agentAbstention) {
+    const intake = deriveIntake(message, agentContext, retrievalResult);
+    const recap = agentContext ? carriedFactsForReply(intake, message, activeLang) : '';
     return res.json({
-      reply: offlineKnowledgeHeader(activeLang, 'refusal', '') + agentAbstention,
+      reply: offlineKnowledgeHeader(activeLang, 'refusal', '') + agentAbstention + (recap ? `\n\n${recap}` : ''),
       actions: [], sources: [], isOffline: true, answerLevel, action: /[?؟]/.test(agentAbstention) ? 'clarify' : 'abstain',
-      intake: deriveIntake(message, agentContext, retrievalResult),
+      intake,
       ...gatePayload(retrievalResult)
     });
   }
@@ -4287,15 +4299,18 @@ ${contextStr}`;
 app.get('/api/ai/student-agent/status', asyncRoute(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const configured = isGeminiConfigured();
+  const authMode = getGeminiAuthMode();
   if (!configured || req.query.probe !== '1') {
     return res.json({
       configured,
+      authMode,
       model: GEMINI_STUDENT_MODEL,
     });
   }
   const discovery = await listAvailableGeminiModels({ forceRefresh: true });
   return res.json({
     configured,
+    authMode,
     model: GEMINI_STUDENT_MODEL,
     primaryModelListed: discovery.models.includes(GEMINI_STUDENT_MODEL),
     availableModels: discovery.models,
@@ -4336,7 +4351,6 @@ app.post('/api/ai/student-agent', rateLimiterMiddleware, asyncRoute(async (req, 
     logTimings('/api/ai/student-agent', result.timings);
     return res.json({
       ...result,
-      ...(!IS_PRODUCTION ? { debugTimings: result.timings } : {}),
     });
   } catch (err) {
     // AI Studio's reverse proxy (Nginx) intercepts 403/502/503/504 and replaces the JSON body
@@ -4430,6 +4444,18 @@ if (!IS_SERVERLESS) {
   httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`[Insaaf AI Backend] Server running cleanly on port ${PORT}`);
   });
+
+  const gracefulShutdown = (signal) => {
+    console.log(`[Insaaf AI Backend] Received ${signal}, closing HTTP server gracefully...`);
+    const forceTimer = setTimeout(() => process.exit(0), 10000);
+    if (typeof forceTimer.unref === 'function') forceTimer.unref();
+    httpServer.close(() => {
+      clearTimeout(forceTimer);
+      process.exit(0);
+    });
+  };
+  process.once('SIGTERM', () => gracefulShutdown('SIGTERM'));
+  process.once('SIGINT', () => gracefulShutdown('SIGINT'));
 }
 
 // A serverless catch-all handler imports this module and calls the app with the

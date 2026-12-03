@@ -11,9 +11,17 @@ npm-debug.log*
 puppeteer-out.txt
 # Local Windows launchers and scratch/test harnesses are not needed in the image.
 *.bat
+tests
+electron
+release
+training
 test*.cjs
 test*.js
 _anprobe*.cjs
+# Deployment/documentation notes not needed inside container
+cloudbuild.yaml
+GCP_DEPLOYMENT.md
+walkthrough.md
 # Local Firebase emulator / tooling caches
 .firebase
 coverage

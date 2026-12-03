@@ -38,45 +38,37 @@ type AgentMsg =
   | { role: 'agent'; text: string; actions?: AppRoute[]; sources?: AgentSource[]; isOffline?: boolean; evidenceVerdict?: EvidenceVerdict; cards?: DirectoryCard[]; brief?: CaseBriefSection[]; disclaimer?: string };
 
 const SUGGESTIONS = [
-  { en: "Find a criminal lawyer in Lahore", roman: "Lahore mein criminal vakeel dhounden" },
-  { en: "FIR not registered — what can I do?", roman: "FIR register nahi ho rahi, kya karun?" },
-  { en: "Where is the Legal Library?", roman: "Legal Library kahan hai?" },
-  { en: "I need free legal aid", roman: "Mujhe muft qanooni madad chahiye" }
+  { en: "FIR not registered — what can I do?", roman: "FIR darj nahi ho rahi, kya karun?", ur: "ایف آئی آر درج نہ ہو تو کیا کروں؟" },
+  { en: "University refusing fee refund?", roman: "University fee wapas nahi kar rahi?", ur: "یونیورسٹی فیس واپس نہ کرے تو کیا کروں؟" },
+  { en: "Find a criminal lawyer in Lahore", roman: "Lahore mein criminal vakeel dhounden", ur: "لاہور میں فوجداری وکیل تلاش کریں" },
+  { en: "I need free legal aid", roman: "Mujhe muft qanooni madad chahiye", ur: "مجھے مفت قانونی مدد چاہیے" }
 ];
 
-const GREETING_EN = "Assalam-o-Alaikum! I am the **Insaaf AI Legal Agent** — your guide to Pakistani law *and* to this app.\n\nAsk me about the law, about legal procedures, or how any feature of Insaaf AI works. I can also search the verified lawyer directory by city and specialization.";
-const GREETING_ROMAN = "Assalam-o-Alaikum! Main **Insaaf AI Qanooni Agent** hoon — Pakistani qanoon *aur* is app ke liye aap ka guide.\n\nMujh se qanoon, qanooni karwaiyan, ya Insaaf AI ki koi feature kaise use karein, ke baare mein poochein. Main verified vakeel directory ko shehar aur specialization se bhi talaash kar sakta hoon.";
+const GREETING_EN = "Assalam-o-Alaikum! I am your **Insaaf AI Legal Assistant**.\n\nAsk me about Pakistani laws, student rights, FIRs, property, family law, or follow-up questions. I can also connect you with verified lawyers, legal aid organizations, and emergency helplines.";
+const GREETING_ROMAN = "Assalam-o-Alaikum! Main aap ka **Insaaf AI Qanooni Madadgar** hoon.\n\nMujh se Pakistani qanoon, student rights, FIR, jaidad, khandani masail, ya follow-up sawalat poochein. Main verified vakeel directory, muft legal aid, aur emergency helplines mein bhi madad kar sakta hoon.";
+const GREETING_UR = "السلام علیکم! میں آپ کا **انصاف اے آئی قانونی معاون** ہوں۔\n\nمجھ سے پاکستانی قوانین، طلبہ کے حقوق، ایف آئی آر، جائیداد، خاندانی معاملات یا مزید سوالات پوچھیں۔ میں تصدیق شدہ وکلاء، مفت قانونی امداد اور ہنگامی ہیلپ لائنز کی تلاش میں بھی مدد کر سکتا ہوں۔";
 
-/** Internal app route intents — ids only, never invented URLs (F13). */
+/** Explicit UI-navigation intents only — never hijack legal questions. */
 const ROUTE_RULES: [RegExp, string][] = [
-  [/open.*(library|guide)|28 domains|library section|qanoon library/i, 'library'],
-  [/legal library|law guide|qanoon maloomat/i, 'library'],
-  // Student / university intents — must precede generic /application|appeal|draft/ rules
-  [/university.*(?:harass|complai|shikayat)|harass.*(?:professor|teacher|university|college|campus)|university.*shikayat/i, 'draft'],
-  [/show.?cause|disciplin.*(?:notice|action|proceeding)|expulsi|suspensio.*(?:university|college)|ragging|rag(?:s|ging)?\b/i, 'draft'],
-  [/university.*(?:appeal|fee refund|transcript|degree attest|noc|bonafide)|appeal.*(?:university|college|exam)|fee.*refund.*university/i, 'draft'],
-  [/university|college|admission.*university|fee.*structure|scholarship|hec|hostel.*(?:application|allot)|exam.*(?:appeal|result|re-eval)|degree.*(?:attest|equivalen)|student.*rights|university.*(?:transport|welfare)|academic.*probatio/i, 'chat'],
-  [/draft|legal notice|notice ban|application|affidavit|contract|agreement|dastaveez/i, 'draft'],
-  [/analy[sz]e|document review|explain this document|upload|review my/i, 'analyze'],
-  [/procedure|karwai|workflow|fir kaise|steps|appeal|bail process|adr/i, 'procedures'],
-  [/free legal|legal aid|ngo|muft/i, 'legalaid'],
-  [/emergency|helpline/i, 'emergency'],
-  [/settings|theme|zaban badal|preference/i, 'settings'],
-  [/language|english|roman urdu|zaban/i, 'language'],
-  [/voice|speak|awaaz|bolna|mic/i, 'voice'],
-  [/vault|saved chat|saved document|history/i, 'vault'],
-  [/lawyer|vakeel|wakil|advocate|attorney/i, 'lawyers'],
-  [/chat|consult|sawal puchh/i, 'chat'],
+  [/\b(?:where is|open|go to|show me|take me to|kahan hai|kholo|kholen)\b[\s\S]{0,25}?\b(?:library|law guide|qanoon khana)\b/i, 'library'],
+  [/\b(?:where is|open|go to|show me|take me to|kahan hai|kholo|kholen)\b[\s\S]{0,25}?\b(?:draft(?:er|ing)?|document creator)\b/i, 'draft'],
+  [/\b(?:where is|open|go to|show me|take me to|kahan hai|kholo|kholen)\b[\s\S]{0,25}?\b(?:document assistant|analy[sz]er|docintel)\b/i, 'analyze'],
+  [/\b(?:where is|open|go to|show me|take me to|kahan hai|kholo|kholen)\b[\s\S]{0,25}?\b(?:settings|theme|dark mode)\b/i, 'settings'],
+  [/\b(?:where is|open|go to|show me|take me to|kahan hai|kholo|kholen)\b[\s\S]{0,25}?\b(?:voice agent|voice mode)\b/i, 'voice'],
+  [/\b(?:where is|open|go to|show me|take me to|kahan hai|kholo|kholen)\b[\s\S]{0,25}?\b(?:vault|saved chats|saved documents)\b/i, 'vault'],
 ];
 
 export default function AgentSection({ onNavigate, onOpenLibrary, embedded = false }: { onNavigate: (route: AppRoute) => void; onOpenLibrary?: (sectionId: string) => void; embedded?: boolean }) {
   const currentLang = getCurrentLanguage();
   const rom = currentLang === 'roman_urdu';
+  const isUr = currentLang === 'ur';
   const showSources = useSettings().showSourceDetails;
   useLanguageVersion(); // re-render when the system language changes
 
+  const greetingFor = () => (isUr ? GREETING_UR : rom ? GREETING_ROMAN : GREETING_EN);
+
   const [messages, setMessages] = useState<AgentMsg[]>(() => [
-    { role: 'agent', text: rom ? GREETING_ROMAN : GREETING_EN }
+    { role: 'agent', text: greetingFor() }
   ]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -127,13 +119,13 @@ export default function AgentSection({ onNavigate, onOpenLibrary, embedded = fal
     // Update the greeting when the system language changes and no chat has happened yet
     setMessages(prev => {
       if (prev.length === 1 && prev[0].role === 'agent' && !prev[0].cards) {
-        return [{ role: 'agent', text: rom ? GREETING_ROMAN : GREETING_EN }];
+        return [{ role: 'agent', text: greetingFor() }];
       }
       return prev;
     });
-  }, [rom]);
+  }, [currentLang]);
 
-  const label = (en: string, r: string) => (rom ? r : en);
+  const label = (en: string, r: string, ur?: string) => (isUr && ur ? ur : rom ? r : en);
 
   // Navigation chips: the voice chip also hands the current question to the Voice
   // Agent screen, so "ask it out loud" continues the same conversation.
@@ -274,61 +266,28 @@ export default function AgentSection({ onNavigate, onOpenLibrary, embedded = fal
       }
     }
 
-    // 3c. Student / university intents — return multi-action guidance
-    const studentSignal = /university|college|admission|fee.*(?:structur|refund)|scholarship|hec|hostel|exam.*(?:result|appeal|re-eval)|degree.*(?:attest|equivalen)|student.*rights|show.?cause|disciplin.*(?:notice|action)|expulsi|suspensio|ragging|harass.*(?:professor|teacher|campus)|academic.*probatio|transcript|bonafide|noc.*university|university.*(?:transport|welfare|complai|shikayat)/i;
-    if (studentSignal.test(text)) {
-      const isComplaint = /harass|complai|shikayat|show.?cause|disciplin|ragging|expulsi|suspensio/i.test(text);
-      const isApplication = /fee.*refund|transcript|degree.*attest|noc|bonafide|hostel.*appl|scholarship.*appl|exam.*appeal/i.test(text);
-      if (isComplaint) {
-        return {
-          role: 'agent',
-          text: label(
-            "I can help you with a university complaint. You can **draft** a formal complaint or application using the verified templates (anti-harassment complaint, reply to show-cause notice, disciplinary appeal). You can also **chat** for legal guidance based on the Protection Against Harassment of Women at the Workplace Act 2010 and your university's applicable regulations.",
-            "Main aap ko university complaint mein madad kar sakta hoon. Aap verified templates ke zariye formal complaint ya application **draft** kar sakte hain (anti-harassment complaint, show-cause notice ka jawab, disciplinary appeal). Aap qanooni rehnumai ke liye **chat** bhi kar sakte hain — Protection Against Harassment of Women at the Workplace Act 2010 aur aap ki university ke applicable regulations ke mutabiq."
-          ),
-          actions: [getRoute('draft'), getRoute('chat')].filter(Boolean) as AppRoute[]
-        };
-      }
-      if (isApplication) {
-        return {
-          role: 'agent',
-          text: label(
-            "I can help you draft a university application. Verified templates are available for fee refund, transcript request, degree attestation, hostel application, scholarship application, examination appeal, and NOC/bonafide certificate requests.",
-            "Main aap ko university application likhne mein madad kar sakta hoon. Verified templates maujood hain: fee refund, transcript request, degree attestation, hostel application, scholarship application, examination appeal, aur NOC/bonafide certificate."
-          ),
-          actions: [getRoute('draft')].filter(Boolean) as AppRoute[]
-        };
-      }
-      return {
-        role: 'agent',
-        text: label(
-          "I can help with student and university legal questions. You can **chat** for legal guidance grounded in Pakistani law (Article 25-A, HEC policies, Protection Against Harassment Act, university regulations). You can also browse the **Library** section on Education Rights for detailed guidance. Where a rule is university-specific, I will tell you to check your university's applicable regulations.",
-          "Main student aur university ke qanooni sawalon mein madad kar sakta hoon. Aap Pakistani law (Article 25-A, HEC policies, Protection Against Harassment Act, university regulations) ki bunyad par qanooni rehnumai ke liye **chat** kar sakte hain. Aap **Library** mein Education Rights ki tafseeli rehnumai bhi dekh sakte hain. Jahan qaida university-specific hota hai, main aap ko aap ki university ke applicable regulations check karne ka bataunga."
-        ),
-        actions: [getRoute('chat'), getRoute('library')].filter(Boolean) as AppRoute[]
-      };
-    }
-
-    // 4. App-usage / navigation intents (route registry only — no invented URLs)
+    // 4. Explicit UI navigation requests only (legal questions go to /api/ai/agent)
     const route = matchRouteIntent(text);
     if (route) {
       return {
         role: 'agent',
         text: label(
-          `You can do that in **${route.labelEn}**. ${route.description} Tap the button below and I will take you straight there.`,
-          `Ye aap **${route.labelRoman}** mein kar sakte hain. ${route.description} Neeche button dabayen, main aap ko seedha wahan le jaunga.`
+          `You can open **${route.labelEn}** for that tool. ${route.description}`,
+          `Aap is tool ke liye **${route.labelRoman}** khol sakte hain. ${route.description}`,
+          `آپ اس سہولت کے لیے **${route.labelEn}** کھول سکتے ہیں۔`
         ),
         actions: [route]
       };
     }
 
     // 5. Greeting / general help
-    if (/^(hi|hello|hey|salam|assalam|aadaab|help|madad|start|begin)\b/i.test(text.trim())) {
+    if (/^(hi|hello|hey|salam|salaam|assalam|aadaab|aoa|help|madad|start|begin)[\s!.,]*$/i.test(text.trim())) {
       return {
         role: 'agent',
         text: label(
-          "Here is what I can do for you:\n\n1. **Answer legal questions** — grounded in the verified Pakistani law corpus.\n2. **Find lawyers** — by city and specialization from the verified directory.\n3. **Find legal aid** — verified NGOs and free legal aid organizations.\n4. **Guide you in the app** — library, drafting, procedures, settings, voice and more.\n\nTry one of the suggestions below.",
-          "Main aap ke liye ye kar sakta hoon:\n\n1. **Qanooni sawalon ke jawab** — verified Pakistani law corpus se.\n2. **Vakeel talaash** — shehar aur specialization ke mutabiq verified directory se.\n3. **Legal aid talaash** — verified NGOs aur muft qanooni madad ki organizations.\n4. **App mein rehnumai** — library, drafting, procedures, settings, voice waghera.\n\nNeeche di gayi suggestions mein se koi try karein."
+          "Assalam-o-Alaikum! I can help you with:\n\n1. **Pakistani Legal Questions** — FIRs, property disputes, family law, student rights, cybercrime, and consumer rights.\n2. **Follow-up Guidance** — ask follow-up questions in English, Roman Urdu, or Urdu.\n3. **Verified Lawyers & Legal Aid** — search lawyers by city or find free legal aid organizations and emergency helplines.\n\nType your question below or select a suggestion to begin.",
+          "Assalam-o-Alaikum! Main aap ki in maamlaat mein madad kar sakta hoon:\n\n1. **Pakistani Qanooni Sawalat** — FIR, jaidad ke tanazaat, khandani qanoon, student rights, cybercrime, aur consumer rights.\n2. **Follow-up Rehnumai** — English, Roman Urdu ya Urdu mein mazeed sawal poochein.\n3. **Verified Vakeel & Legal Aid** — shehar ke mutabiq vakeel dhoondein ya muft qanooni madad aur emergency helplines dekhein.\n\nNeeche apna sawal likhein ya kisi suggestion par click karein.",
+          "السلام علیکم! میں ان معاملات میں آپ کی مدد کر سکتا ہوں:\n\n1. **پاکستانی قانونی سوالات** — ایف آئی آر، جائیداد، خاندانی قوانین، طلبہ کے حقوق اور صارفین کے حقوق۔\n2. **مسلسل رہنمائی** — اردو، رومن اردو یا انگریزی میں مزید سوالات پوچھیں۔\n3. **تصدیق شدہ وکلاء اور قانونی امداد** — شہر کے مطابق وکیل یا مفت قانونی امداد اور ہیلپ لائنز تلاش کریں۔"
         )
       };
     }
@@ -348,10 +307,12 @@ export default function AgentSection({ onNavigate, onOpenLibrary, embedded = fal
         setMessages(prev => [...prev, local]);
         return;
       }
-      // SERVER AI LAYER — legal questions grounded in the RAG corpus
-      const history = messages
+      // Legal & follow-up questions go through grounded RAG + Answer Composer.
+      // Exclude the synthetic welcome bubble at index 0 so follow-up resolution stays clean.
+      const conversationTurns = messages.slice(1);
+      const history = conversationTurns
         .filter(m => m.role === 'user' || m.role === 'agent')
-        .slice(-6)
+        .slice(-8)
         .map(m => ({ role: m.role === 'user' ? 'user' : 'model', content: m.text }));
       const reply = await askLegalAgent(text, currentLang, null, history);
       const actions = reply.actions
@@ -365,16 +326,14 @@ export default function AgentSection({ onNavigate, onOpenLibrary, embedded = fal
         isOffline: reply.isOffline,
         evidenceVerdict: reply.evidence?.verdict
       }]);
-    } catch (err) {
-      // Name the real fault: an absent API route is a deployment problem, not a
-      // user connection problem, and must not be reported as a retry nudge.
-      const detail = describeApiFailure(err, currentLang === 'roman_urdu' ? 'roman_urdu' : 'en');
+    } catch {
       setMessages(prev => [...prev, {
         role: 'agent',
-        text: `${detail}\n\n${label(
-          "The lawyer directory and app guidance are still available.",
-          "Wakilon ki directory aur app rehnumai ab bhi mojood hain."
-        )}`
+        text: label(
+          "I couldn't process that legal question right now. Please try sending your question again, or browse the Legal Library and Lawyer Directory.",
+          "Abhi aap ke sawal ka jawab tayar nahi ho saka. Baraye meharbani kuch der baad dobara koshish karein, ya Legal Library aur Vakeel Directory dekhein.",
+          "اس وقت آپ کے سوال کا جواب تیار نہیں ہو سکا۔ براہ کرم کچھ لمحوں بعد دوبارہ کوشش کریں، یا قانونی لائبریری اور وکلاء ڈائریکٹری دیکھیں۔"
+        )
       }]);
     } finally {
       setIsLoading(false);
@@ -440,17 +399,21 @@ export default function AgentSection({ onNavigate, onOpenLibrary, embedded = fal
       embedded ? "h-full w-full" : "max-w-3xl mx-auto h-[calc(100vh-16rem)] min-h-[480px]"
     )}>
       {/* Header */}
-      <div className={cn("flex items-center gap-4", embedded ? "mb-3" : "mb-6")}>
+      <div className={cn("flex items-center gap-3", embedded ? "mb-3 pr-8" : "mb-6")}>
         <div className={cn("bg-[#01411C] rounded-2xl flex items-center justify-center shadow-lg shadow-[#01411C]/20 shrink-0", embedded ? "w-9 h-9" : "w-12 h-12")}>
           <Bot className={cn("text-white", embedded ? "w-5 h-5" : "w-6 h-6")} />
         </div>
-        <div>
-          <h2 className={cn("font-black tracking-tight text-gray-900", embedded ? "text-base" : "text-2xl")}>
-            {label("Insaaf AI Legal Agent", "Insaaf AI Qanooni Agent")}
+        <div className="min-w-0">
+          <h2 className={cn("font-black tracking-tight text-gray-900 truncate", embedded ? "text-base" : "text-2xl")}>
+            {label("Insaaf AI Legal Assistant", "Insaaf AI Qanooni Madadgar", "انصاف اے آئی قانونی معاون")}
           </h2>
           {!embedded && (
-            <p className="text-xs font-medium text-gray-400 mt-0.5">
-              {label("Law + app guidance, grounded in verified knowledge", "Qanoon + app rehnumai, verified maloomat par mabni")}
+            <p className="text-xs font-medium text-gray-500 mt-0.5">
+              {label(
+                "Pakistani legal guidance with verified sources",
+                "Pakistani qanooni rehnumai tasdeeq-shuda makhaz ke sath",
+                "مستند حوالہ جات کے ساتھ پاکستانی قانونی رہنمائی"
+              )}
             </p>
           )}
         </div>
@@ -664,8 +627,8 @@ export default function AgentSection({ onNavigate, onOpenLibrary, embedded = fal
           <div className="flex justify-start">
             <div className="bg-white border border-gray-100 shadow-sm rounded-3xl rounded-bl-lg px-5 py-4 flex items-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin text-[#01411C]" />
-              <span className="text-xs font-bold text-gray-400">
-                {label("Legal Agent is thinking...", "Qanooni Agent soch raha hai...")}
+              <span className="text-xs font-bold text-gray-500">
+                {label("Checking verified legal sources...", "Tasdeeq-shuda qanooni makhaz check ho rahe hain...", "مستند قانونی حوالہ جات دیکھے جا رہے ہیں...")}
               </span>
             </div>
           </div>
@@ -675,22 +638,27 @@ export default function AgentSection({ onNavigate, onOpenLibrary, embedded = fal
 
       {/* Suggestions */}
       <div className="flex gap-2 overflow-x-auto no-scrollbar py-2 shrink-0">
-        {SUGGESTIONS.map((s, i) => (
-          <button
-            key={i}
-            onClick={() => { setInput(rom ? s.roman : s.en); }}
-            className="px-3.5 py-2 rounded-full bg-white border border-gray-200 text-[11px] font-bold text-gray-500 hover:border-[#01411C] hover:text-[#01411C] transition-all whitespace-nowrap shrink-0"
-          >
-            {rom ? s.roman : s.en}
-          </button>
-        ))}
+        {SUGGESTIONS.map((s, i) => {
+          const textVal = isUr ? s.ur : rom ? s.roman : s.en;
+          return (
+            <button
+              key={i}
+              type="button"
+              onClick={() => { setInput(textVal); }}
+              className="px-3.5 py-2 rounded-full bg-white border border-gray-200 text-[11px] font-bold text-gray-600 hover:border-[#01411C] hover:text-[#01411C] transition-all whitespace-nowrap shrink-0"
+            >
+              {textVal}
+            </button>
+          );
+        })}
         <button
+          type="button"
           data-testid="case-intake-toggle"
           onClick={() => { setShowCaseIntake(!showCaseIntake); setCaseIntakeStep(0); }}
           className={cn("px-3.5 py-2 rounded-full border text-[11px] font-bold transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5",
-            showCaseIntake ? "bg-[#01411C] border-[#01411C] text-white" : "bg-white border-gray-200 text-gray-500 hover:border-[#01411C] hover:text-[#01411C]")}
+            showCaseIntake ? "bg-[#01411C] border-[#01411C] text-white" : "bg-white border-gray-200 text-gray-600 hover:border-[#01411C] hover:text-[#01411C]")}
         >
-          <ClipboardList className="w-3.5 h-3.5" /> {label("Case Intake", "Case Intake")}
+          <ClipboardList className="w-3.5 h-3.5" /> {label("Case Intake", "Case Intake", "کیس کی تفصیل")}
         </button>
       </div>
 
@@ -703,25 +671,28 @@ export default function AgentSection({ onNavigate, onOpenLibrary, embedded = fal
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
             placeholder={label(
-              "Ask about the law, procedures, or this app...",
-              "Qanoon, karwaiyan, ya is app ke baare mein poochein..."
+              "Ask a legal question in English, Roman Urdu, or Urdu...",
+              "English, Roman Urdu ya Urdu mein qanooni sawal poochein...",
+              "اردو، رومن اردو یا انگریزی میں قانونی سوال پوچھیں..."
             )}
-            className="flex-1 text-sm font-medium bg-transparent outline-none placeholder:text-gray-300 py-2"
+            className="flex-1 text-sm font-medium bg-transparent outline-none placeholder:text-gray-400 py-2 min-w-0"
             maxLength={2000}
           />
           <button
+            type="button"
             onClick={handleSend}
             disabled={!input.trim() || isLoading}
             className="w-10 h-10 rounded-full bg-[#01411C] text-white flex items-center justify-center disabled:opacity-40 hover:scale-105 active:scale-95 transition-all shrink-0"
-            aria-label={label("Send", "Bhejen")}
+            aria-label={label("Send", "Bhejen", "بھیجیں")}
           >
             <Send className="w-4 h-4" />
           </button>
         </div>
-        <p className="text-center text-[10px] text-gray-300 font-medium mt-2">
+        <p className="text-center text-[10px] text-gray-400 font-medium mt-2">
           {label(
-            "Directory answers come from the verified local directory. Legal answers are grounded in the verified law corpus.",
-            "Directory ke jawab verified local directory se aate hain. Qanooni jawab verified law corpus par mabni hote hain."
+            "Informational guidance from verified Pakistani legal records — consult an advocate for court advice.",
+            "Tasdeeq-shuda Pakistani qanooni records se maloomati rehnumai — adalti mashware ke liye vakeel se rabta karein.",
+            "پاکستانی قانونی ریکارڈ سے معلوماتی رہنمائی — عدالتی مشورے کے لیے مستند وکیل سے رجوع کریں۔"
           )}
         </p>
       </div>

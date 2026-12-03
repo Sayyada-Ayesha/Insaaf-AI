@@ -1,9 +1,6 @@
 /**
  * Insaaf AI — Centralized Internationalization (i18n) System
- * APPLICATION UI LANGUAGES (Feature 1): English ('en') + Roman Urdu ('roman_urdu').
- * Urdu Script ('ur') is intentionally NOT offered as a UI language.
- * Urdu Script remains fully supported for DOCUMENT GENERATION only
- * (document output language is chosen separately in the Drafting section).
+ * Supported application UI languages: English ('en'), Roman Urdu ('roman_urdu'), and Urdu ('ur').
  */
 
 import { useEffect, useReducer } from 'react';
@@ -11,7 +8,7 @@ import { useEffect, useReducer } from 'react';
 export type SupportedLanguage = 'en' | 'ur' | 'roman_urdu';
 
 /** Languages the user may select for the application UI (chat, nav, settings, library, legal aid). */
-export type UILanguage = 'en' | 'roman_urdu';
+export type UILanguage = 'en' | 'ur' | 'roman_urdu';
 
 export interface Translations {
   // App Header & Nav
@@ -216,6 +213,7 @@ export interface Translations {
   settingsResponseLangPref: string;
   settingsLangDescEn: string;
   settingsLangDescRomanUrdu: string;
+  settingsLangDescUr: string;
   settingsResponseDetail: string;
   settingsConcise: string;
   settingsStandard: string;
@@ -370,7 +368,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Translations> = {
     navDashboard: "My Vault",
     navAgent: "Legal Agent",
     navVoice: "Voice Agent",
-    navStudentAgent: "Student Rights AI",
+    navStudentAgent: "Student Rights",
     navSettings: "Settings",
     navLogin: "Login / Sign Up",
     navLogout: "Log Out",
@@ -548,6 +546,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Translations> = {
     settingsResponseLangPref: "Response Language Preference:",
     settingsLangDescEn: "Clear legal terminology in formal English",
     settingsLangDescRomanUrdu: "Urdu written using the Latin English alphabet",
+    settingsLangDescUr: "Pakistani legal guidance and interface in Urdu script",
     settingsResponseDetail: "Response Detail:",
     settingsConcise: "Concise",
     settingsStandard: "Standard",
@@ -690,7 +689,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Translations> = {
     navIslamic: "اسلامی رہنمائی",
     navLibrary: "قانون خانہ",
     navLegalAid: "قانونی امداد و وکلائی گائیڈ",
-    navDrafting: "دستویز ساز",
+    navDrafting: "دستاویز ساز",
     navDocIntel: "دستاویزات",
     navGovServices: "سرکاری خدمات",
     navCivicIssues: "شہری مسائل",
@@ -699,7 +698,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Translations> = {
     navDashboard: "میرا والٹ",
     navAgent: "قانونی ایجنٹ",
     navVoice: "آواز ایجنٹ",
-    navStudentAgent: "طلبہ کے حقوق ایجنٹ",
+    navStudentAgent: "طلبہ حقوق",
     navSettings: "ترتیبات",
     navLogin: "لاگ ان / سائن اپ",
     navLogout: "لاگ آؤٹ",
@@ -877,6 +876,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Translations> = {
     settingsResponseLangPref: "جواب کی زبان:",
     settingsLangDescEn: "رسمی انگریزی میں واضح قانونی اصطلاحات",
     settingsLangDescRomanUrdu: "انگریزی حروف میں لکھی گئی اردو",
+    settingsLangDescUr: "اردو رسم الخط میں قانونی رہنمائی اور انٹرفیس",
     settingsResponseDetail: "جواب کی تفصیل:",
     settingsConcise: "مختصر",
     settingsStandard: "معمولی",
@@ -1015,11 +1015,11 @@ export const TRANSLATIONS: Record<SupportedLanguage, Translations> = {
   roman_urdu: {
     appName: "Insaaf AI",
     tagline: "Pakistan Ke Tamam Shehriyon Ke Liye Insaaf",
-    navChat: "AI Qanooni Advisor",
+    navChat: "AI Advisor",
     navIslamic: "Islami Rahnumai",
     navLibrary: "Qanoon Khana",
     navLegalAid: "Legal Aid & Vakeel",
-    navDrafting: "Document Creator",
+    navDrafting: "Document Drafter",
     navDocIntel: "Dastawezat",
     navGovServices: "Sarkari Services",
     navCivicIssues: "Shehri Masail",
@@ -1027,8 +1027,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, Translations> = {
     navAdmin: "Admin",
     navDashboard: "Mera Vault",
     navAgent: "Qanooni Agent",
-    navVoice: "Awaz ka Agent",
-    navStudentAgent: "Student Rights AI",
+    navVoice: "Voice Agent",
+    navStudentAgent: "Student Rights",
     navSettings: "Settings",
     navLogin: "Login / Sign Up",
     navLogout: "Log Out",
@@ -1206,6 +1206,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, Translations> = {
     settingsResponseLangPref: "Jawab ki Zaban:",
     settingsLangDescEn: "Formal English mein wazeh qanooni istilahaat",
     settingsLangDescRomanUrdu: "English huroof mein likhi gayi Urdu",
+    settingsLangDescUr: "Urdu rasm-ul-khat mein qanooni rehnumai aur interface",
     settingsResponseDetail: "Jawab ki Tafseel:",
     settingsConcise: "Mukhtasir",
     settingsStandard: "Standard",
@@ -1344,13 +1345,11 @@ export const TRANSLATIONS: Record<SupportedLanguage, Translations> = {
 
 /**
  * Retrieves the current language preference from localStorage or defaults to 'en'.
- * Feature 1: legacy 'ur' UI preference is clamped to 'en' — Urdu Script is no
- * longer a UI language (it remains available for document output only).
  */
 export function getCurrentLanguage(): UILanguage {
   if (typeof window === 'undefined') return 'en';
   const stored = localStorage.getItem('insaaf_lang');
-  return stored === 'roman_urdu' ? 'roman_urdu' : 'en';
+  return stored === 'roman_urdu' || stored === 'ur' ? stored : 'en';
 }
 
 /**

@@ -45,32 +45,40 @@ export default function Layout({ children, activeTab, setActiveTab, onOpenLibrar
     return (localStorage.getItem('insaaf_theme') as 'light' | 'dark') || 'light';
   });
 
-  const [languagePref, setLanguagePref] = useState<'en' | 'roman_urdu'>(() => {
-    // Feature 1: Urdu Script is no longer a UI language — legacy 'ur' values fall back to English.
+  const [languagePref, setLanguagePref] = useState<'en' | 'roman_urdu' | 'ur'>(() => {
     const stored = localStorage.getItem('insaaf_lang');
-    return stored === 'roman_urdu' ? 'roman_urdu' : 'en';
+    return stored === 'roman_urdu' || stored === 'ur' ? stored : 'en';
   });
 
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const [showLangMenu, setShowLangMenu] = useState(false);
   const moreMenuRef = useRef<HTMLDivElement>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const morePanelRef = useRef<HTMLDivElement>(null);
+  const langMenuRef = useRef<HTMLDivElement>(null);
 
   // Compact menu: Escape closes it and hands focus back to the trigger, so a
   // keyboard user is never dropped at the top of the document.
   useEffect(() => {
-    if (!showMoreMenu) return;
-    morePanelRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
+    if (!showMoreMenu && !showLangMenu) return;
+    if (showMoreMenu) {
+      morePanelRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setShowMoreMenu(false);
-        moreButtonRef.current?.focus();
+        if (showMoreMenu) {
+          setShowMoreMenu(false);
+          moreButtonRef.current?.focus();
+        }
+        if (showLangMenu) {
+          setShowLangMenu(false);
+        }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showMoreMenu]);
+  }, [showMoreMenu, showLangMenu]);
 
   // One page-level pointer handler feeds the fixed background atmosphere.
   // rAF-coalesced, fine-pointer desktop only, and off for reduced motion.
@@ -147,10 +155,13 @@ export default function Layout({ children, activeTab, setActiveTab, onOpenLibrar
       if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
         setShowMoreMenu(false);
       }
+      if (langMenuRef.current && !langMenuRef.current.contains(e.target as Node)) {
+        setShowLangMenu(false);
+      }
     };
-    if (showMoreMenu) document.addEventListener('mousedown', handleClickOutside);
+    if (showMoreMenu || showLangMenu) document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showMoreMenu]);
+  }, [showMoreMenu, showLangMenu]);
 
   // F13: The Legal Agent opens the Settings modal via a global event
   // (route target "settings" -> 'insaaf_open_settings').
@@ -366,8 +377,8 @@ export default function Layout({ children, activeTab, setActiveTab, onOpenLibrar
       <div role="status" aria-live="polite" className="sr-only">{tabAnnouncement}</div>
 
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-gray-200">
-        <div className="w-full max-w-[1320px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-gray-200">
+        <div className="w-full max-w-[1440px] mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2 sm:gap-3">
           <button
             type="button"
             onClick={() => setActiveTab('chat')}
@@ -375,279 +386,284 @@ export default function Layout({ children, activeTab, setActiveTab, onOpenLibrar
             title={t.navChat}
             className="flex items-center gap-2 shrink-0 text-left rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#01411C] focus-visible:ring-offset-2"
           >
-            <span className="w-10 h-10 bg-[#01411C] rounded-xl flex items-center justify-center shadow-lg shadow-[#01411C]/20">
-              <Scale className="text-white w-6 h-6" />
+            <span className="w-9 h-9 sm:w-10 sm:h-10 bg-[#01411C] rounded-xl flex items-center justify-center shadow-lg shadow-[#01411C]/20 shrink-0">
+              <Scale className="text-white w-5 h-5 sm:w-6 sm:h-6" />
             </span>
-            <span className="hidden sm:block">
-              <span className="block text-xl font-bold tracking-tight text-[#01411C]">Insaaf AI</span>
-              <span className="block text-[10px] uppercase tracking-widest font-black opacity-40">Justice for All</span>
+            <span className="hidden sm:block whitespace-nowrap">
+              <span className="block text-lg sm:text-xl font-bold tracking-tight text-[#01411C] leading-none">Insaaf AI</span>
+              <span className="block text-[9px] uppercase tracking-widest font-black opacity-45 mt-1">Justice for All</span>
             </span>
           </button>
 
           <nav className="flex items-center gap-1.5 min-w-0" aria-label={t.allServices}>
-            <div className="hidden xl:flex bg-gray-100 p-1 rounded-full border border-gray-200 items-center">
+            <div className="hidden xl:flex bg-gray-100 p-1 rounded-full border border-gray-200 items-center gap-0.5">
               <button
-              onClick={() => setActiveTab('chat')}
-              aria-label={t.navChat}
-              title={t.navChat}
-              className={cn(
-                "px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-2 shrink-0",
-                activeTab === 'chat' ? "bg-white shadow-sm text-[#01411C]" : "text-gray-500 hover:text-gray-700"
-              )}
-            >
-              <MessageSquare className="w-4 h-4" />
-              <span>{t.navChat}</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('islamic')}
-              aria-label={t.navIslamic}
-              title={t.navIslamic}
-              className={cn(
-                "px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-2 shrink-0",
-                activeTab === 'islamic' ? "bg-white shadow-sm text-[#01411C]" : "text-gray-500 hover:text-gray-700"
-              )}
-            >
-              <Moon className="w-4 h-4" />
-              <span>{t.navIslamic}</span>
-            </button>
-            {/* Voice Agent: a top-level tab, mounted-hidden like Chat so a live
-                voice session survives navigation. */}
-            <button
-              onClick={() => setActiveTab('voice')}
-              aria-label={t.navVoice}
-              title={t.navVoice}
-              data-testid="nav-voice"
-              className={cn(
-                "px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-2 shrink-0",
-                activeTab === 'voice' ? "bg-white shadow-sm text-[#01411C]" : "text-gray-500 hover:text-gray-700"
-              )}
-            >
-              <Mic className="w-4 h-4" />
-              <span>{t.navVoice}</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('draft')}
-              aria-label={t.navDrafting}
-              title={t.navDrafting}
-              className={cn(
-                "px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-2 shrink-0",
-                activeTab === 'draft' ? "bg-white shadow-sm text-[#01411C]" : "text-gray-500 hover:text-gray-700"
-              )}
-            >
-              <FileText className="w-4 h-4" />
-              <span>{t.navDrafting}</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('docintel')}
-              aria-label={t.navDocIntel}
-              title={t.navDocIntel}
-              className={cn(
-                "px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-2 shrink-0",
-                activeTab === 'docintel' ? "bg-white shadow-sm text-[#01411C]" : "text-gray-500 hover:text-gray-700"
-              )}
-            >
-              <ScanSearch className="w-4 h-4" />
-              <span>{t.navDocIntel}</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('student')}
-              aria-label={t.navStudentAgent}
-              title={t.navStudentAgent}
-              data-testid="nav-student"
-              className={cn(
-                "px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-2 shrink-0",
-                activeTab === 'student' ? "bg-white shadow-sm text-[#01411C]" : "text-gray-500 hover:text-gray-700"
-              )}
-            >
-              <GraduationCap className="w-4 h-4" />
-              <span>{t.navStudentAgent}</span>
-            </button>
-            </div>
-            {/* Secondary tabs: reachable through the More menu at every width
-                (the 1024px header cannot fit 11 labelled pills). */}
-            <button
-              onClick={() => setActiveTab('gov')}
-              aria-label={t.navGovServices}
-              title={t.navGovServices}
-              className={cn(
-                "hidden px-3 py-1.5 rounded-full text-xs font-bold transition-all items-center gap-2 shrink-0",
-                activeTab === 'gov' ? "bg-white shadow-sm text-[#01411C]" : "text-gray-500 hover:text-gray-700"
-              )}
-            >
-              <Landmark className="w-4 h-4" />
-              <span>{t.navGovServices}</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('civic')}
-              aria-label={t.navCivicIssues}
-              title={t.navCivicIssues}
-              className={cn(
-                "hidden px-3 py-1.5 rounded-full text-xs font-bold transition-all items-center gap-2 shrink-0",
-                activeTab === 'civic' ? "bg-white shadow-sm text-[#01411C]" : "text-gray-500 hover:text-gray-700"
-              )}
-            >
-              <Megaphone className="w-4 h-4" />
-              <span>{t.navCivicIssues}</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('community')}
-              aria-label={t.navCommunity}
-              title={t.navCommunity}
-              data-testid="nav-community"
-              className={cn(
-                "hidden px-3 py-1.5 rounded-full text-xs font-bold transition-all items-center gap-2 shrink-0",
-                activeTab === 'community' ? "bg-white shadow-sm text-[#01411C]" : "text-gray-500 hover:text-gray-700"
-              )}
-            >
-              <Users className="w-4 h-4" />
-              <span>{t.navCommunity}</span>
-            </button>
-            {isAdmin && (
-              <button
-                onClick={() => setActiveTab('admin')}
-                aria-label={t.navAdmin}
-                title={t.navAdmin}
-                data-testid="nav-admin"
+                type="button"
+                onClick={() => setActiveTab('chat')}
+                aria-label={t.navChat}
+                title={t.navChat}
                 className={cn(
-                  "hidden px-3 py-1.5 rounded-full text-xs font-bold transition-all items-center gap-2 shrink-0",
-                  activeTab === 'admin' ? "bg-white shadow-sm text-[#01411C]" : "text-gray-500 hover:text-gray-700"
+                  "px-2.5 2xl:px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap",
+                  activeTab === 'chat' ? "bg-white shadow-sm text-[#01411C]" : "text-gray-600 hover:text-gray-900"
                 )}
               >
-                <ShieldCheck className="w-4 h-4" />
-                <span>{t.navAdmin}</span>
+                <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+                <span>{t.navChat}</span>
               </button>
-            )}
-            <button
-              onClick={() => setActiveTab('learning')}
-              aria-label={t.navLibrary}
-              title={t.navLibrary}
-              className={cn(
-                "hidden px-3 py-1.5 rounded-full text-xs font-bold transition-all items-center gap-2 shrink-0",
-                activeTab === 'learning' ? "bg-white shadow-sm text-[#01411C]" : "text-gray-500 hover:text-gray-700"
-              )}
-            >
-              <BookOpen className="w-4 h-4" />
-              <span>{t.navLibrary}</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('legalaid')}
-              aria-label={t.navLegalAid}
-              title={t.navLegalAid}
-              className={cn(
-                "hidden px-3 py-1.5 rounded-full text-xs font-bold transition-all items-center gap-2 shrink-0",
-                activeTab === 'legalaid' ? "bg-white shadow-sm text-[#01411C]" : "text-gray-500 hover:text-gray-700"
-              )}
-            >
-              <Award className="w-4 h-4" />
-              <span>{t.navLegalAid}</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('vault')}
-              aria-label={t.navDashboard}
-              title={t.navDashboard}
-              className={cn(
-                "hidden px-3 py-1.5 rounded-full text-xs font-bold transition-all items-center gap-2 shrink-0",
-                activeTab === 'vault' ? "bg-white shadow-sm text-[#01411C]" : "text-gray-500 hover:text-gray-700"
-              )}
-            >
-              <LayoutDashboard className="w-4 h-4" />
-              <span>{t.navDashboard}</span>
-            </button>
-            {/* All services: a labeled, single-level menu that exposes every tab.
-                Below xl it is the primary navigation trigger on phones and tablets. */}
-            <div className="relative" ref={moreMenuRef}>
               <button
+                type="button"
+                onClick={() => setActiveTab('islamic')}
+                aria-label={t.navIslamic}
+                title={t.navIslamic}
+                className={cn(
+                  "px-2.5 2xl:px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap",
+                  activeTab === 'islamic' ? "bg-white shadow-sm text-[#01411C]" : "text-gray-600 hover:text-gray-900"
+                )}
+              >
+                <Moon className="w-3.5 h-3.5 shrink-0" />
+                <span>{t.navIslamic}</span>
+              </button>
+              {/* Voice Agent: a top-level tab, mounted-hidden like Chat so a live
+                  voice session survives navigation. */}
+              <button
+                type="button"
+                onClick={() => setActiveTab('voice')}
+                aria-label={t.navVoice}
+                title={t.navVoice}
+                data-testid="nav-voice"
+                className={cn(
+                  "px-2.5 2xl:px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap",
+                  activeTab === 'voice' ? "bg-white shadow-sm text-[#01411C]" : "text-gray-600 hover:text-gray-900"
+                )}
+              >
+                <Mic className="w-3.5 h-3.5 shrink-0" />
+                <span>{t.navVoice}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('draft')}
+                aria-label={t.navDrafting}
+                title={t.navDrafting}
+                className={cn(
+                  "px-2.5 2xl:px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap",
+                  activeTab === 'draft' ? "bg-white shadow-sm text-[#01411C]" : "text-gray-600 hover:text-gray-900"
+                )}
+              >
+                <FileText className="w-3.5 h-3.5 shrink-0" />
+                <span>{t.navDrafting}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('docintel')}
+                aria-label={t.navDocIntel}
+                title={t.navDocIntel}
+                className={cn(
+                  "px-2.5 2xl:px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap",
+                  activeTab === 'docintel' ? "bg-white shadow-sm text-[#01411C]" : "text-gray-600 hover:text-gray-900"
+                )}
+              >
+                <ScanSearch className="w-3.5 h-3.5 shrink-0" />
+                <span>{t.navDocIntel}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('student')}
+                aria-label={t.navStudentAgent}
+                title={t.navStudentAgent}
+                data-testid="nav-student"
+                className={cn(
+                  "px-2.5 2xl:px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap",
+                  activeTab === 'student' ? "bg-white shadow-sm text-[#01411C]" : "text-gray-600 hover:text-gray-900"
+                )}
+              >
+                <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+                <span>{t.navStudentAgent}</span>
+              </button>
+            </div>
+
+            {/* All services: a labeled, single-level menu that exposes every tab.
+                Below xl it serves as the primary navigation menu on phones and tablets. */}
+            <div className="relative shrink-0" ref={moreMenuRef}>
+              <button
+                type="button"
                 ref={moreButtonRef}
-                onClick={() => setShowMoreMenu(!showMoreMenu)}
+                onClick={() => { setShowMoreMenu(!showMoreMenu); setShowLangMenu(false); setIsMenuOpen(false); }}
                 aria-expanded={showMoreMenu}
                 aria-controls="all-services-menu"
                 data-testid="nav-all-services"
                 className={cn(
-                  "flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full border text-[11px] sm:text-xs font-bold transition-all shrink-0",
+                  "flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full border text-xs font-bold transition-all shrink-0 whitespace-nowrap",
                   showMoreMenu ? "bg-[#01411C] text-white border-[#01411C]" : "bg-white text-[#01411C] border-[#01411C]/20 hover:border-[#01411C]/50 hover:bg-[#01411C]/5"
                 )}
               >
-                <LayoutGrid className="w-4 h-4" />
+                <LayoutGrid className="w-4 h-4 shrink-0" />
                 <span>{t.allServices}</span>
-                <ChevronDown className={cn("w-3 h-3 transition-transform", showMoreMenu && "rotate-180")} />
+                <ChevronDown className={cn("w-3 h-3 shrink-0 transition-transform", showMoreMenu && "rotate-180")} />
               </button>
               {showMoreMenu && (
                 <>
-                  <div className="fixed inset-0 z-40" onClick={() => setShowMoreMenu(false)} aria-hidden="true" />
+                  <div className="fixed inset-0 z-40 bg-black/15 xl:bg-transparent" onClick={() => setShowMoreMenu(false)} aria-hidden="true" />
                   <div
                     id="all-services-menu"
                     ref={morePanelRef}
                     role="group"
                     aria-label={t.allServices}
-                    className="fixed left-3 right-3 top-[4.5rem] z-50 rounded-3xl border border-gray-100 bg-white p-2 shadow-2xl grid grid-cols-1 sm:grid-cols-2 gap-1 max-h-[calc(100vh-6rem)] overflow-y-auto xl:absolute xl:left-auto xl:right-0 xl:top-full xl:mt-3 xl:w-[560px]"
+                    className="fixed left-3 right-3 top-[4.25rem] z-[60] rounded-3xl border border-gray-200 bg-white p-2.5 shadow-2xl max-h-[calc(100dvh-5.25rem)] overflow-y-auto xl:absolute xl:left-auto xl:right-0 xl:top-full xl:mt-2.5 xl:w-[540px]"
                   >
-                    {[
-                      { tab: 'chat' as Tab, icon: MessageSquare, label: t.navChat },
-                      { tab: 'student' as Tab, icon: GraduationCap, label: t.navStudentAgent },
-                      { tab: 'islamic' as Tab, icon: Moon, label: t.navIslamic },
-                      { tab: 'voice' as Tab, icon: Mic, label: t.navVoice },
-                      { tab: 'draft' as Tab, icon: FileText, label: t.navDrafting },
-                      { tab: 'docintel' as Tab, icon: ScanSearch, label: t.navDocIntel },
-                      { tab: 'learning' as Tab, icon: BookOpen, label: t.navLibrary },
-                      { tab: 'legalaid' as Tab, icon: Award, label: t.navLegalAid },
-                      { tab: 'gov' as Tab, icon: Landmark, label: t.navGovServices },
-                      { tab: 'civic' as Tab, icon: Megaphone, label: t.navCivicIssues },
-                      { tab: 'community' as Tab, icon: Users, label: t.navCommunity },
-                      ...(isAdmin ? [{ tab: 'admin' as Tab, icon: ShieldCheck, label: t.navAdmin }] : []),
-                      { tab: 'vault' as Tab, icon: LayoutDashboard, label: t.navDashboard },
-                    ].map(({ tab, icon: Icon, label }) => (
-                      <button
-                        key={tab}
-                        onClick={() => { setActiveTab(tab); setShowMoreMenu(false); }}
-                        data-testid={`nav-menu-${tab}`}
-                        aria-current={activeTab === tab ? 'page' : undefined}
-                        className={cn(
-                          "w-full px-4 py-3 rounded-2xl text-left text-sm font-semibold flex items-center gap-3 transition-colors",
-                          activeTab === tab ? "text-[#01411C] bg-[#01411C]/5" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                        )}
-                      >
-                        <Icon className="w-4 h-4 shrink-0" />
-                        <span>{label}</span>
-                      </button>
-                    ))}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
+                      {[
+                        { tab: 'chat' as Tab, icon: MessageSquare, label: t.navChat },
+                        { tab: 'student' as Tab, icon: GraduationCap, label: t.navStudentAgent },
+                        { tab: 'islamic' as Tab, icon: Moon, label: t.navIslamic },
+                        { tab: 'voice' as Tab, icon: Mic, label: t.navVoice },
+                        { tab: 'draft' as Tab, icon: FileText, label: t.navDrafting },
+                        { tab: 'docintel' as Tab, icon: ScanSearch, label: t.navDocIntel },
+                        { tab: 'learning' as Tab, icon: BookOpen, label: t.navLibrary },
+                        { tab: 'legalaid' as Tab, icon: Award, label: t.navLegalAid },
+                        { tab: 'gov' as Tab, icon: Landmark, label: t.navGovServices },
+                        { tab: 'civic' as Tab, icon: Megaphone, label: t.navCivicIssues },
+                        { tab: 'community' as Tab, icon: Users, label: t.navCommunity },
+                        ...(isAdmin ? [{ tab: 'admin' as Tab, icon: ShieldCheck, label: t.navAdmin }] : []),
+                        { tab: 'vault' as Tab, icon: LayoutDashboard, label: t.navDashboard },
+                      ].map(({ tab, icon: Icon, label }) => (
+                        <button
+                          type="button"
+                          key={tab}
+                          onClick={() => { setActiveTab(tab); setShowMoreMenu(false); }}
+                          data-testid={`nav-menu-${tab}`}
+                          aria-current={activeTab === tab ? 'page' : undefined}
+                          className={cn(
+                            "w-full px-4 py-2.5 rounded-2xl text-left text-sm font-semibold flex items-center gap-3 transition-colors",
+                            activeTab === tab ? "text-[#01411C] bg-[#01411C]/10" : "text-gray-700 hover:bg-gray-50 hover:text-gray-900"
+                          )}
+                        >
+                          <Icon className="w-4 h-4 shrink-0" />
+                          <span className="truncate">{label}</span>
+                        </button>
+                      ))}
+                    </div>
+                    {/* Mobile/tablet quick language selector inside menu */}
+                    <div className="mt-2 pt-2 border-t border-gray-100 flex items-center justify-between gap-2 px-2 pb-1 sm:hidden">
+                      <span className="text-[11px] font-bold text-gray-500 flex items-center gap-1.5">
+                        <Globe className="w-3.5 h-3.5 text-[#01411C]" />
+                        {t.settingsLangLabel}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        {([
+                          { id: 'en', label: 'EN' },
+                          { id: 'roman_urdu', label: 'Roman' },
+                          { id: 'ur', label: 'اردو' },
+                        ] as const).map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setLanguagePref(opt.id)}
+                            className={cn(
+                              "px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors",
+                              languagePref === opt.id
+                                ? "bg-[#01411C] text-white border-[#01411C]"
+                                : "bg-gray-50 text-gray-700 border-gray-200"
+                            )}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 </>
               )}
             </div>
           </nav>
 
-          <div className="flex items-center gap-3">
-            <button 
-              onClick={() => setShowSettingsModal(true)}
-              className="p-2.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition-all border border-gray-200 flex items-center justify-center shrink-0"
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Quick Language Selector */}
+            <div className="relative shrink-0" ref={langMenuRef}>
+              <button
+                type="button"
+                onClick={() => { setShowLangMenu(!showLangMenu); setShowMoreMenu(false); setIsMenuOpen(false); }}
+                aria-expanded={showLangMenu}
+                aria-label={t.settingsLangLabel}
+                title={t.settingsLangLabel}
+                data-testid="nav-lang-selector"
+                className="flex items-center gap-1.5 px-2.5 py-2 rounded-full bg-gray-100 hover:bg-gray-200 text-[#01411C] border border-gray-200 text-xs font-bold transition-all shrink-0 whitespace-nowrap"
+              >
+                <Globe className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">
+                  {languagePref === 'roman_urdu' ? 'Roman Urdu' : languagePref === 'ur' ? 'اردو' : 'EN'}
+                </span>
+                <ChevronDown className={cn("w-3 h-3 shrink-0 transition-transform", showLangMenu && "rotate-180")} />
+              </button>
+              {showLangMenu && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setShowLangMenu(false)} aria-hidden="true" />
+                  <div
+                    role="menu"
+                    aria-label={t.settingsLangLabel}
+                    className="absolute right-0 top-full mt-2 w-44 bg-white rounded-2xl shadow-2xl border border-gray-200 p-1.5 z-[60]"
+                  >
+                    {([
+                      { id: 'en', label: 'English' },
+                      { id: 'roman_urdu', label: 'Roman Urdu' },
+                      { id: 'ur', label: 'اردو (Urdu)' },
+                    ] as const).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={languagePref === opt.id}
+                        data-testid={`nav-lang-${opt.id}`}
+                        onClick={() => { setLanguagePref(opt.id); setShowLangMenu(false); }}
+                        className={cn(
+                          "w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-colors",
+                          languagePref === opt.id ? "bg-[#01411C]/10 text-[#01411C]" : "text-gray-700 hover:bg-gray-50"
+                        )}
+                      >
+                        <span>{opt.label}</span>
+                        {languagePref === opt.id && <Check className="w-3.5 h-3.5 shrink-0" />}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => { setShowSettingsModal(true); setShowMoreMenu(false); setShowLangMenu(false); }}
+              aria-label={t.navSettings}
+              className="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition-all border border-gray-200 flex items-center justify-center shrink-0"
               title={t.settingsTooltip}
             >
               <Settings className="w-4 h-4 text-[#01411C]" />
             </button>
 
             {displayUser ? (
-              <div className="relative">
-                <button 
-                  onClick={() => setIsMenuOpen(!isMenuOpen)}
-                  className="w-9 h-9 rounded-full overflow-hidden border-2 border-[#01411C]/10 hover:border-[#01411C] transition-all bg-emerald-50 flex items-center justify-center shrink-0 text-[#01411C] font-bold"
+              <div className="relative shrink-0">
+                <button
+                  type="button"
+                  onClick={() => { setIsMenuOpen(!isMenuOpen); setShowMoreMenu(false); setShowLangMenu(false); }}
+                  aria-label={t.userAvatar}
+                  className="w-9 h-9 rounded-full overflow-hidden border-2 border-[#01411C]/15 hover:border-[#01411C] transition-all bg-emerald-50 flex items-center justify-center shrink-0 text-[#01411C] font-bold"
                 >
                   {displayUser.photoURL ? <img src={displayUser.photoURL} alt={displayUser.displayName || t.userAvatar} referrerPolicy="no-referrer" /> : <User className="text-[#01411C] w-5 h-5" />}
                 </button>
                 <AnimatePresence>
                   {isMenuOpen && (
                     <>
-                      <div className="fixed inset-0 z-0" onClick={() => setIsMenuOpen(false)} />
+                      <div className="fixed inset-0 z-40" onClick={() => setIsMenuOpen(false)} />
                       <motion.div
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.95 }}
-                        className="absolute right-0 mt-3 w-56 bg-white rounded-3xl shadow-2xl border border-gray-100 p-2 overflow-hidden z-10"
+                        className="absolute right-0 mt-2.5 w-56 bg-white rounded-3xl shadow-2xl border border-gray-200 p-2 overflow-hidden z-[60]"
                       >
                         <div className="px-4 py-3 mb-2 bg-gray-50 rounded-2xl">
                           <p className="text-xs font-bold text-gray-900 truncate">{displayUser.displayName || t.dropdownCitizenUser}</p>
-                          <p className="text-[10px] text-gray-400 truncate mt-0.5">{displayUser.email}</p>
+                          <p className="text-[10px] text-gray-500 truncate mt-0.5">{displayUser.email}</p>
                         </div>
-                        <button 
+                        <button
+                          type="button"
                           onClick={() => { setActiveTab('vault'); setIsMenuOpen(false); }}
                           className="w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs font-bold text-gray-600 hover:bg-gray-100 transition-colors"
                         >
@@ -655,6 +671,7 @@ export default function Layout({ children, activeTab, setActiveTab, onOpenLibrar
                           {t.dropdownMyVault}
                         </button>
                         <button
+                          type="button"
                           onClick={() => { setShowSettingsModal(true); setIsMenuOpen(false); }}
                           className="w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs font-bold text-gray-600 hover:bg-gray-100 transition-colors"
                         >
@@ -662,7 +679,8 @@ export default function Layout({ children, activeTab, setActiveTab, onOpenLibrar
                           {t.dropdownSettings}
                         </button>
                         <div className="h-px bg-gray-100 mx-3 my-2" />
-                        <button 
+                        <button
+                          type="button"
                           onClick={() => { logout(); setIsMenuOpen(false); }}
                           className="w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs font-bold text-red-600 hover:bg-red-50 transition-colors"
                         >
@@ -675,13 +693,14 @@ export default function Layout({ children, activeTab, setActiveTab, onOpenLibrar
                 </AnimatePresence>
               </div>
             ) : (
-              <button 
-                onClick={() => { setShowLoginModal(true); setIsSignUp(false); }}
+              <button
+                type="button"
+                onClick={() => { setShowLoginModal(true); setIsSignUp(false); setShowMoreMenu(false); setShowLangMenu(false); }}
                 aria-label={t.navLogin}
                 title={t.navLogin}
-                className="flex items-center gap-2 px-3 sm:px-6 py-2.5 sm:py-3 bg-[#01411C] text-white text-[10px] font-black uppercase tracking-widest rounded-full hover:scale-105 transition-all shadow-xl shadow-[#01411C]/20 border border-white/10 shrink-0"
+                className="flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-[#01411C] text-white text-[11px] font-black uppercase tracking-wider rounded-full hover:bg-[#01411C]/90 transition-all shadow-md shadow-[#01411C]/20 border border-white/10 shrink-0 whitespace-nowrap"
               >
-                <LogIn className="w-4 h-4" />
+                <LogIn className="w-3.5 h-3.5 shrink-0" />
                 <span className="hidden sm:inline">{t.authSignIn}</span>
               </button>
             )}
@@ -1142,12 +1161,13 @@ export default function Layout({ children, activeTab, setActiveTab, onOpenLibrar
                   <div className="space-y-2">
                     {[
                       { id: 'en', label: 'English', desc: t.settingsLangDescEn },
-                      { id: 'roman_urdu', label: 'Roman Urdu', desc: t.settingsLangDescRomanUrdu }
+                      { id: 'roman_urdu', label: 'Roman Urdu', desc: t.settingsLangDescRomanUrdu },
+                      { id: 'ur', label: 'اردو (Urdu)', desc: t.settingsLangDescUr }
                     ].map((opt) => (
                       <button
                         key={opt.id}
                         type="button"
-                        onClick={() => setLanguagePref(opt.id as any)}
+                        onClick={() => setLanguagePref(opt.id as 'en' | 'roman_urdu' | 'ur')}
                         className={cn(
                           "w-full p-4 rounded-2xl border text-left transition-all flex items-center justify-between",
                           languagePref === opt.id 

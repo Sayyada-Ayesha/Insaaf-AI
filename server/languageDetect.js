@@ -60,8 +60,12 @@ const EVERYDAY = new Set([
   'dhamkana', 'tauheen', 'touheen', 'badnami', 'rishtay', 'nikaah', 'shadi', 'shadhi', 'talaq',
   'khula', 'hizanat', 'nafqa', 'mehr', 'mahram', 'iddat', 'wirasat', 'jaidad', 'zameen', 'khat',
   'intqal', 'tabdili', 'malkiat', 'qabza', 'qabze', 'tareekh', 'bimari', 'ilaj', 'aspataal',
-  'taleem', 'imtihan', 'daftar', 'qism', 'sarkari', 'kifalat', 'kafaalat', 'bhandar', 'manga',
-  'mangwa', 'pention', 'riyayat', 'chutti', 'jaali', 'naqli', 'sharab', 'nashe', 'zabardasti'
+  'taleem', 'imtihan', 'imtehan', 'parcha', 'daftar', 'qism', 'sarkari', 'kifalat', 'kafaalat', 'bhandar', 'manga',
+  'mangwa', 'pention', 'riyayat', 'chutti', 'jaali', 'naqli', 'sharab', 'nashe', 'zabardasti',
+  'wapis', 'hirasat', 'hiraasat', 'harasani', 'tang', 'bijli', 'pani', 'paani', 'sadak', 'sarak',
+  'kachra', 'safai', 'dakhla', 'dakhela', 'daakhla', 'nateeja', 'natija', 'sanad', 'tasdeeq',
+  'wazeefa', 'wazifa', 'darj', 'inkaar', 'inkar', 'kabza', 'kabze', 'qabze', 'bedakhal',
+  'shanakhti', 'talaba', 'talib', 'ustad', 'dushmani', 'gusse', 'gussa', 'mansookh', 'mansukh', 'radd'
 ]);
 
 /** English closed-class words — evidence AGAINST a Roman Urdu reading. */

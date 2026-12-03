@@ -378,13 +378,28 @@ ${pastedText}
     window.open(`https://wa.me/?text=${text}`, '_blank');
   };
 
+  const escapeHtml = (raw: string) =>
+    String(raw)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
+  const openPrintPreview = (title: string, content: string) => {
+    const w = window.open('', '_blank', 'noopener,noreferrer');
+    if (!w) {
+      setUploadError(isRoman ? 'Print window open nahi ho saki. Baraye meharbani popups allow karein.' : 'Could not open print window. Please allow popups for this site.');
+      return;
+    }
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>body{font-family:system-ui,sans-serif;padding:2rem;line-height:1.6;max-width:800px;margin:auto}pre{white-space:pre-wrap}</style></head><body><pre>${escapeHtml(content)}</pre><script>window.print()</script></body></html>`);
+    w.document.close();
+  };
+
   const printResult = () => {
     const content = result || '';
     if (!content) return;
-    const w = window.open('', '_blank');
-    if (!w) return;
-    w.document.write(`<html><head><title>Insaaf AI</title><style>body{font-family:system-ui,sans-serif;padding:2rem;line-height:1.6;max-width:800px;margin:auto}pre{white-space:pre-wrap}</style></head><body><pre>${content.replace(/</g, '&lt;')}</pre><script>window.print()</script></body></html>`);
-    w.document.close();
+    openPrintPreview('INSAaf AI', content);
   };
 
   const getCompareText = () => {
@@ -427,10 +442,7 @@ ${pastedText}
   const printCompareResult = () => {
     const text = getCompareText();
     if (!text) return;
-    const w = window.open('', '_blank');
-    if (!w) return;
-    w.document.write(`<html><head><title>Insaaf AI — Comparison</title><style>body{font-family:system-ui,sans-serif;padding:2rem;line-height:1.6;max-width:800px;margin:auto}pre{white-space:pre-wrap}</style></head><body><pre>${text.replace(/</g, '&lt;')}</pre><script>window.print()</script></body></html>`);
-    w.document.close();
+    openPrintPreview('INSAaf AI — Comparison', text);
   };
 
   const getChecklistText = () => {
@@ -469,10 +481,7 @@ ${pastedText}
   const printChecklistResult = () => {
     const text = getChecklistText();
     if (!text) return;
-    const w = window.open('', '_blank');
-    if (!w) return;
-    w.document.write(`<html><head><title>Insaaf AI — Checklist</title><style>body{font-family:system-ui,sans-serif;padding:2rem;line-height:1.6;max-width:800px;margin:auto}pre{white-space:pre-wrap}</style></head><body><pre>${text.replace(/</g, '&lt;')}</pre><script>window.print()</script></body></html>`);
-    w.document.close();
+    openPrintPreview('INSAaf AI — Checklist', text);
   };
 
   const runCompare = async () => {

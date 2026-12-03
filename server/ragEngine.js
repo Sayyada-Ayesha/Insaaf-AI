@@ -315,7 +315,20 @@ export class RAGEngine {
     'kat': 'deduct debit cut', 'kaat': 'deduct debit cut', 'katwaya': 'deducted debited', 'katwaye': 'deducted debited',
     'dakhla': 'admission', 'mansookh': 'cancelled cancellation', 'mansukh': 'cancelled cancellation', 'radd': 'rejected cancelled',
     'phasa': 'stuck dispute', 'phase': 'stuck dispute', 'atki': 'stuck withheld', 'atke': 'stuck withheld',
-    'shikayat': 'complaint grievance', 'thane': 'police station', 'thana': 'police station'
+    'shikayat': 'complaint grievance', 'thane': 'police station', 'thana': 'police station',
+    'wapis': 'return refund',
+    'hirasat': 'harassment', 'hiraasat': 'harassment', 'harasani': 'harassment', 'tang': 'harass harassment intimidate',
+    'bijli': 'electricity utility', 'pani': 'water', 'paani': 'water',
+    'sadak': 'road street', 'sarak': 'road street',
+    'kachra': 'garbage waste sanitation', 'safai': 'sanitation cleanliness',
+    'dakhela': 'admission', 'daakhla': 'admission',
+    'imtihan': 'examination exam', 'nateeja': 'result', 'natija': 'result',
+    'sanad': 'degree certificate', 'tasdeeq': 'attestation verification',
+    'wazeefa': 'scholarship stipend', 'wazifa': 'scholarship stipend',
+    'darj': 'register file lodge', 'inkaar': 'refuse denial', 'inkar': 'refuse denial',
+    'kabze': 'possession dispossession', 'qabze': 'possession dispossession',
+    'bedakhal': 'dispossess eviction', 'shanakhti': 'identity cnic',
+    'talaba': 'students', 'talib': 'student'
   };
 
   // Urdu script → English query translation dictionary

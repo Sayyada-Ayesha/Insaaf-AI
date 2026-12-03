@@ -11,7 +11,7 @@
  * routes never fall open so that a local run "passes".
  */
 
-import { firestoreDatabaseId } from './adminSdk.js';
+import { firestoreDatabaseId, isFirebaseAdcEnabled, readFirebaseAppletProjectId } from './adminSdk.js';
 
 export const ROLES = Object.freeze(['student', 'lawyer', 'administrator']);
 
@@ -105,6 +105,7 @@ function credentialSource() {
   if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) return 'inline';
   if (process.env.FIREBASE_SERVICE_ACCOUNT_B64) return 'inline-b64';
   if (process.env.GOOGLE_APPLICATION_CREDENTIALS) return 'file';
+  if (isFirebaseAdcEnabled(process.env)) return 'adc';
   return '';
 }
 
@@ -113,7 +114,7 @@ export function authBackendStatus() {
     configured: Boolean(adminRef),
     initializing: initAttempted && !adminRef && !initError,
     credentialSource: credentialSource(),
-    projectIdConfigured: Boolean(process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || ''),
+    projectIdConfigured: Boolean(process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || readFirebaseAppletProjectId() || ''),
     firestoreDatabaseId: firestoreDatabaseId(),
     initError: initError ? initError.code || initError.name || 'unknown' : null
   };

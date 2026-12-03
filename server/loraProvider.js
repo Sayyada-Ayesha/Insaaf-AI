@@ -121,14 +121,14 @@ const EN_LABELS = {
 const ROMAN_LABELS = {
   law: 'Laagu hone wala qanoon',
   procedure: 'Kya karna chahiye / tareeqa',
-  nextStep: 'Agla qadam',
+  nextStep: 'Ab aap kya karein?',
   sources: 'Masdar',
   limit: 'Zaroori tahaffuz',
 };
 const URDU_LABELS = {
-  law: 'قابلِ اطلاق قانون',
+  law: 'متعلقہ قانون',
   procedure: 'کیا کرنا چاہیے / طریقہ',
-  nextStep: 'اگلا قدم',
+  nextStep: 'اب آپ کیا کریں؟',
   sources: 'مصادر',
   limit: 'اہم حدود',
 };

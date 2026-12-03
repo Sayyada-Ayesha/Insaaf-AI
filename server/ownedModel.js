@@ -1163,7 +1163,7 @@ function detectQueryIntent(query, domain) {
   if (/ہراساں|irasani|تکلیف|pareshan/.test(q)) return 'harassment';
   if (/حقوق|huqooq|haqooq/.test(q)) return 'rights';
   // Latin-script patterns — specific domains first, then general patterns
-  if (/\b(harass|harassment|harassing|harassed|herass|herassment)\b/i.test(q)) return 'harassment';
+  if (/\b(harass|harassment|harassing|harassed|herass|herassment|harasani|hirasat|hiraasat)\b/i.test(q)) return 'harassment';
   if (/\b(rights)\b/i.test(q)) return 'rights';
   // "What is the punishment for X" is a question type of its own, not a subject.
   // Without it the answer had no explanation to give and led with the record's
@@ -1186,11 +1186,11 @@ function detectQueryIntent(query, domain) {
   if (/\b(domicile|passport|cnic|identity)\b/i.test(q)) return 'civic-document';
   // Student/education domain patterns
   if (/\b(fee|fees|tuition|refund|scholarship|stipend)\b/i.test(q)) return 'fee-scholarship';
-  if (/\b(admission|enroll|merit|daftar|inside daakhla)\b/i.test(q)) return 'admission';
+  if (/\b(admission|enroll|merit|daftar|dakhla|daakhla|dakhela)\b/i.test(q)) return 'admission';
   if (/\b(discipline|expul|suspension|rusticat|show.cause|penal|action against)\b/i.test(q)) return 'discipline';
-  if (/\b(exam|recheck|re-eval|result|marks|grade|paper)\b/i.test(q)) return 'examination';
+  if (/\b(exam|recheck|re-eval|result|marks|grade|paper|imtehan|imtihan|parcha|nateeja|natija)\b/i.test(q)) return 'examination';
   if (/\b(hostel|room|dormitory|mess)\b/i.test(q)) return 'hostel';
-  if (/\b(appeal|grievance|complaint|shikayat)\b/i.test(q)) return 'complaint-appeal';
+  if (/\b(appeal|grievance|complaint|shikayat|darkhast|darkhwast)\b/i.test(q)) return 'complaint-appeal';
   // General patterns (checked last)
   if (/\b(what should i do|what can i do|how do i|how can i|how to|kya karun|kya karen|kaise)\b/i.test(q)) return 'how-to';
   if (domain === 'education') return 'student-general';
@@ -1723,10 +1723,25 @@ function synthesizeRomanAnswer(query, intent, topics, domain, chunks) {
         || `Family mamlay mein Pakistani qanoon khaas hifazat aur tareeqay faraham karta hai. Sahi forum maslay ki qisam par depend karta hai — family courts talaq, khula, maintenance aur custody ke muamlat sunte hain.`;
 
     case 'property':
-      return `Property mamlay mein aap ke rights aur tareeqa maslay ki qisam par depend karta hai (maliki, kirayadari, qabza, waghera). Sahi forum aam tor par property ke ilaqay ki civil court hoti hai.`;
+      return `Zameen ya property ke qabzay aur maliki ke mamlay mein sahi qanooni raasta is baat par munhasir hota hai ke qabza waqai ho chuka hai, sirf qabzay ki dhamki hai, ya boundary ka tanaza hai. Verified qanooni records ke mutabiq possession ki bahali aur property disputes mutaliqa ilaqe ki civil court aur ownership/possession ke likhit records (registry, fard, intiqal ya qabzay ke saboot) ke zariye hal kiye jate hain.`;
 
     case 'consumer':
       return `Consumer ke tor par aap mutaliqa consumer protection act (federal ya provincial) ke tehat mehfooz hain. Agar aap ko naqsa maal ya kharab service mili hai to aap Consumer Protection Council aur zaroorat par Consumer Court mein shikayat kar sakte hain.`;
+
+    case 'admission':
+      return `University ya college admission cancellation ke mamlay mein aap ke rights aap ke idaray ke prospectus, admission rules aur HEC guidelines par munhasir hote hain. Agar admission cancel kiya jaye to likhit wajoohat, appeal aur fee refund rules ki tasdeeq zaroori hai; mutaliqa records neechay diye gaye hain.`;
+
+    case 'examination':
+      return `Imtehan, result ya rechecking ke mamlay mein zyada tar universities apne examination regulations ke tehat Controller of Examinations ko rechecking ya review ki darkhwast dene ka tareeqa rakhti hain. Exact deadline aur fee har university ke apne rules par depend karti hai.`;
+
+    case 'hostel':
+      return `Hostel allotment, rules aur hostel se nikalne ke mamlay university ya hostel ke apne regulations aur Student Affairs / Warden office ke tehat chalte hain. Kisi bhi notice ya karwai par aap likhit wajoohat aur appeal ke haq ki tasdeeq kar sakte hain.`;
+
+    case 'complaint-appeal':
+      return `Shikayat ya appeal ke mamlay mein pehle mutaliqa idaray ke andar likhit darkhwast (Head of Department, Grievance Cell, Registrar ya Vice-Chancellor) di jati hai aur receipt ya diary number mehfooz rakha jata hai. Mazeed verified details neechay maujood hain.`;
+
+    case 'civic-document':
+      return `Domicile, passport ya CNIC (shanakhti card) jaisi sarkari dastawezat ke liye tareeqa-e-kar aur zaroori kaghazat mutaliqa idaray (jaise NADRA, Deputy Commissioner office ya Passport office) aur aap ke province ke mutabiq tay hote hain.`;
 
     case 'student-general':
     default:
@@ -2337,7 +2352,8 @@ function guidanceKey(query, situation = null, domain = null) {
   if (/\b(bank|banking|atm|debit|transaction)\b/i.test(q)
     && /\b(deduct\w*|debit\w*|kaat|kat|withdr\w*|unauthori[sz]ed|transaction|balance|refund|reversal)\b/i.test(q)
     && !hasCyberContext) return null;
-  if ((/\b(?:admission|dakhla)\b/i.test(q) || /(?:داخلہ)/.test(q)) && (/\b(?:cancel\w*|mansookh|mansukh|radd|khatam)\b/i.test(q) || /(?:منسوخ|رد)/.test(q))) return 'admission-cancellation';
+  if (!(/\b(?:fee|fees|tuition)\b|فیس/i.test(q) && /\b(?:refund|wapas|wapis|return)\b|واپس|ریفنڈ/i.test(q))
+    && (/\b(?:admission|dakhla|daakhla|dakhela)\b/i.test(q) || /(?:داخلہ)/.test(q)) && (/\b(?:cancel\w*|mansookh|mansukh|radd|khatam)\b/i.test(q) || /(?:منسوخ|رد)/.test(q))) return 'admission-cancellation';
   if (WOMEN_BROAD_RE.test(q) && !WOMEN_SPECIFIC_RE.test(q)) return 'women-rights';
   // Broad "…Rights" topics are overviews, never one aspect of the topic.
   if (/\b(tenant|tenants|renter|renters|landlord|landlords)\s+rights\b|kiray(?:a|e|edar)\s+(?:ke\s+)?huqooq|کرایہ\s*دار\s*کے\s*حقوق|مکان\s*مالک\s*کے\s*حقوق/i.test(q)) return 'tenancy-broad';
@@ -2362,11 +2378,11 @@ function guidanceKey(query, situation = null, domain = null) {
   if (/\bfir\b|first information report|ایف\s*آئی\s*آر/i.test(q)) {
     return isFirRefusalQuery(q) ? null : 'police-fir';
   }
-  if (/(harass|ہراساں|ہراسانی|pareshan)/i.test(q)) return 'harassment';
+  if (/(harass|hirasat|hiraasat|harasani|ہراساں|ہراسانی|pareshan)/i.test(q)) return 'harassment';
   // Salary before tenancy: "company ne salary nahi di" names its own payer.
   if (/(salary|tankhwah|tankhwa|wages|مزدوری|تنخواہ|salar|ucret)/i.test(q)
     && /(nahi|nhi|na\s+de|unpaid|not\s+pay|withh|rok|stop|atak|ruki|روک|نہیں|معطل)/i.test(q)) return 'salary-unpaid';
-  if (/(fee|fees|فیس)/i.test(q) && /(refund|wapas|return|واپس|ریفنڈ)/i.test(q)) {
+  if (/(fee|fees|فیس)/i.test(q) && /(refund|wapas|wapis|return|واپس|ریفنڈ)/i.test(q)) {
     return asksSpecificHecRule ? null : 'student-refund';
   }
   // Restrict deposit template strictly to security-deposit / advance queries —
@@ -3299,7 +3315,16 @@ export function composeOwnedModelAnswer(userQuery, chunks, activeLang = 'en', do
     ? `اس معاملے میں مستند ریکارڈ کے مطابق (اصل قانونی متن انگریزی میں نقل کیا گیا ہے): «${urduClause}»`
     : 'اس سوال کا جواب درج ذیل مستند ریکارڈ سے ملتا ہے۔';
   const romanQuoteLead = romanClause ? `Record ke mutabiq: ${romanClause}` : '';
-  const romanPrefersSynthesis = (queryIntent === 'police-fir' || queryIntent === 'discipline' || Boolean(groundedExplanation)) && Boolean(synthesis);
+  const romanPrefersSynthesis = (
+    (domain !== 'banking'
+      && domain !== 'social-protection'
+      && [
+        'police-fir', 'discipline', 'rights', 'harassment', 'property',
+        'admission', 'examination', 'hostel', 'complaint-appeal',
+        'civic-document', 'how-to', 'punishment', 'family', 'consumer', 'student-general'
+      ].includes(queryIntent))
+    || Boolean(groundedExplanation)
+  ) && Boolean(synthesis);
   const lead = groundedExplanation
     ? groundedExplanation
     : isUrdu

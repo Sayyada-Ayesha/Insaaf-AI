@@ -55,8 +55,12 @@ const EVERYDAY = new Set([
   'darkhwast', 'darkhast', 'kaghaz', 'dastavez', 'khawand', 'biwi', 'bhai', 'behn', 'beta', 'beti',
   'bachcha', 'bachon', 'bachay', 'nikla', 'nikli', 'ruka', 'ruke', 'jama', 'bhej', 'shuru', 'khatam',
   'dusra', 'tareekh', 'qism', 'sarkari', 'nikaah', 'shadi', 'talaq', 'khula', 'hizanat', 'nafqa',
-  'mehr', 'iddat', 'wirasat', 'jaidad', 'zameen', 'malkiat', 'qabza', 'intqal', 'khat', 'taleem',
-  'imtihan', 'daftar', 'bimari', 'ilaj', 'jaali', 'naqli', 'dhamki', 'badnami', 'tauheen'
+  'mehr', 'iddat', 'wirasat', 'jaidad', 'zameen', 'malkiat', 'qabza', 'qabze', 'kabza', 'kabze', 'intqal',
+  'khat', 'taleem', 'imtihan', 'imtehan', 'parcha', 'daftar', 'bimari', 'ilaj', 'jaali', 'naqli', 'dhamki',
+  'badnami', 'tauheen', 'wapis', 'hirasat', 'hiraasat', 'harasani', 'tang', 'bijli', 'pani', 'paani', 'sadak',
+  'sarak', 'kachra', 'safai', 'dakhla', 'dakhela', 'daakhla', 'nateeja', 'natija', 'sanad', 'tasdeeq',
+  'wazeefa', 'wazifa', 'darj', 'inkaar', 'inkar', 'bedakhal', 'shanakhti', 'talaba', 'talib', 'ustad',
+  'dushmani', 'gusse', 'gussa', 'mansookh', 'mansukh', 'radd'
 ]);
 
 const ENGLISH = new Set([

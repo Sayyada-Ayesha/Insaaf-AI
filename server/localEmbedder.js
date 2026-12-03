@@ -71,7 +71,13 @@ async function embedLong(extractor, text) {
  */
 export async function getLocalEmbedder() {
   if (loadError) return null;
-  if (extractorPromise) return extractorPromise;
+  if (extractorPromise) {
+    try {
+      return await extractorPromise;
+    } catch {
+      return null;
+    }
+  }
 
   extractorPromise = (async () => {
     const extractor = await pipeline('feature-extraction', MODEL_NAME, { quantized: true });

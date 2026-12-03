@@ -4,12 +4,16 @@ import {
   GeminiConfigError,
   GeminiUpstreamError,
   getGeminiApiKey,
+  getGeminiAuthMode,
+  getVertexConfig,
   isGeminiConfigured,
+  isVertexAiEnabled,
   listAvailableGeminiModels,
   resetModelDiscoveryCache,
   sanitizePromptText,
   generateStructuredJson,
 } from '../../server/geminiClient.js';
+import { readFirebaseAppletProjectId, isFirebaseAdcEnabled } from '../../server/adminSdk.js';
 import {
   STUDENT_ALLOWED_ACTIONS,
   STUDENT_MAX_HISTORY_ITEM_LENGTH,
@@ -472,6 +476,35 @@ await test('generateStructuredJson reports real 429 quota/billing reason instead
     }),
   });
   assert.deepEqual(disc.models, ['gemini-4-hydrogen']);
+});
+
+await test('Vertex AI ADC mode activates via GOOGLE_GENAI_USE_VERTEXAI=true while Firebase stays on synx-ai-project', async () => {
+  const prevVertex = process.env.GOOGLE_GENAI_USE_VERTEXAI;
+  const prevProj = process.env.VERTEX_AI_PROJECT;
+  const prevLoc = process.env.VERTEX_AI_LOCATION;
+  const prevKey = process.env.GEMINI_API_KEY;
+  try {
+    delete process.env.GEMINI_API_KEY;
+    process.env.GOOGLE_GENAI_USE_VERTEXAI = 'true';
+    process.env.VERTEX_AI_PROJECT = 'gdp-event-tkg7o2';
+    process.env.VERTEX_AI_LOCATION = 'global';
+    assert.equal(isVertexAiEnabled(), true);
+    assert.deepEqual(getVertexConfig(), { project: 'gdp-event-tkg7o2', location: 'global' });
+    assert.equal(getGeminiAuthMode(), 'vertex-adc');
+    assert.equal(isGeminiConfigured(), true);
+    assert.equal(readFirebaseAppletProjectId(), 'synx-ai-project');
+    assert.equal(isFirebaseAdcEnabled({ FIREBASE_USE_ADC: '1' }), true);
+    assert.equal(isFirebaseAdcEnabled({}), false);
+  } finally {
+    if (prevVertex !== undefined) process.env.GOOGLE_GENAI_USE_VERTEXAI = prevVertex;
+    else delete process.env.GOOGLE_GENAI_USE_VERTEXAI;
+    if (prevProj !== undefined) process.env.VERTEX_AI_PROJECT = prevProj;
+    else delete process.env.VERTEX_AI_PROJECT;
+    if (prevLoc !== undefined) process.env.VERTEX_AI_LOCATION = prevLoc;
+    else delete process.env.VERTEX_AI_LOCATION;
+    if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
+    else delete process.env.GEMINI_API_KEY;
+  }
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);

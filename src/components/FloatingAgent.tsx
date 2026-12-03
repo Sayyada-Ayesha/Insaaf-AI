@@ -31,9 +31,10 @@ export default function FloatingAgent({
   const [isOpen, setIsOpen] = useState(false);
   const currentLang = getCurrentLanguage();
   const rom = currentLang === "roman_urdu";
+  const isUr = currentLang === "ur";
   useLanguageVersion();
 
-  const label = (en: string, roman: string) => (rom ? roman : en);
+  const label = (en: string, roman: string, ur?: string) => (isUr && ur ? ur : rom ? roman : en);
 
   // When the agent navigates somewhere, close the panel first, then route.
   const handleNavigate = useCallback(
@@ -55,19 +56,18 @@ export default function FloatingAgent({
   return createPortal(
     <>
       {/* Floating panel — kept mounted, toggled with CSS so history persists. */}
-      <div
-        className={cn(
+        <div className={cn(
           "fixed z-[9999] flex flex-col bg-[#F9FAFB] shadow-2xl border border-gray-200 overflow-hidden transition-all duration-200",
           // Desktop: compact panel anchored above the button.
-          "sm:bottom-24 sm:right-6 sm:w-[400px] sm:h-[600px] sm:max-h-[80vh] sm:rounded-3xl",
-          // Mobile: near full-screen app-style panel.
-          "bottom-0 right-0 left-0 top-0 sm:top-auto sm:left-auto rounded-none sm:rounded-3xl",
+          "sm:bottom-24 sm:right-6 sm:w-[400px] sm:h-[600px] sm:max-h-[82vh] sm:rounded-3xl",
+          // Mobile: full-viewport safe app-style panel.
+          "bottom-0 right-0 left-0 top-0 h-[100dvh] sm:h-[600px] sm:top-auto sm:left-auto rounded-none sm:rounded-3xl",
           isOpen
             ? "opacity-100 translate-y-0 pointer-events-auto visible"
             : "opacity-0 translate-y-4 pointer-events-none invisible"
         )}
         role="dialog"
-        aria-label={label("Insaaf AI Legal Agent", "Insaaf AI Qanooni Agent")}
+        aria-label={label("Insaaf AI Legal Assistant", "Insaaf AI Qanooni Madadgar", "انصاف اے آئی قانونی معاون")}
         aria-hidden={!isOpen}
       >
         {/* Panel header (mobile gets its own bar; desktop uses the embedded header) */}
@@ -77,13 +77,14 @@ export default function FloatingAgent({
               <Bot className="w-4 h-4 text-white" />
             </div>
             <span className="text-sm font-black text-gray-900">
-              {label("Insaaf AI Legal Agent", "Insaaf AI Qanooni Agent")}
+              {label("Insaaf AI Legal Assistant", "Insaaf AI Qanooni Madadgar", "انصاف اے آئی قانونی معاون")}
             </span>
           </div>
           <button
+            type="button"
             onClick={() => setIsOpen(false)}
-            className="w-9 h-9 rounded-full flex items-center justify-center text-gray-400 hover:bg-gray-100 transition-colors"
-            aria-label={label("Close agent", "Agent band karen")}
+            className="w-9 h-9 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100 transition-colors"
+            aria-label={label("Close assistant", "Madadgar band karen", "معاون بند کریں")}
           >
             <X className="w-5 h-5" />
           </button>
@@ -91,9 +92,10 @@ export default function FloatingAgent({
 
         {/* Desktop close button floats over the embedded header */}
         <button
+          type="button"
           onClick={() => setIsOpen(false)}
-          className="hidden sm:flex absolute top-4 right-4 w-8 h-8 rounded-full items-center justify-center text-gray-400 hover:bg-gray-100 transition-colors z-10"
-          aria-label={label("Close agent", "Agent band karen")}
+          className="hidden sm:flex absolute top-4 right-4 w-8 h-8 rounded-full items-center justify-center text-gray-500 hover:bg-gray-100 transition-colors z-10"
+          aria-label={label("Close assistant", "Madadgar band karen", "معاون بند کریں")}
         >
           <X className="w-4 h-4" />
         </button>
@@ -112,17 +114,17 @@ export default function FloatingAgent({
       <AnimatePresence>
         {!isOpen && (
           <motion.button
+            type="button"
             initial={{ scale: 0, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0, opacity: 0 }}
             transition={{ type: "spring", stiffness: 300, damping: 22 }}
             onClick={() => setIsOpen(true)}
-            className="fixed bottom-6 right-6 z-[10000] w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#01411C] text-white shadow-2xl shadow-[#01411C]/40 flex items-center justify-center hover:scale-110 active:scale-95 transition-transform"
-            aria-label={label("Open Legal Agent", "Qanooni Agent kholein")}
-            title={label("Insaaf AI Legal Agent", "Insaaf AI Qanooni Agent")}
+            className="fixed bottom-6 right-6 z-[10000] w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#01411C] text-white shadow-2xl shadow-[#01411C]/40 flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
+            aria-label={label("Open Legal Assistant", "Qanooni Madadgar kholein", "قانونی معاون کھولیں")}
+            title={label("Insaaf AI Legal Assistant", "Insaaf AI Qanooni Madadgar", "انصاف اے آئی قانونی معاون")}
           >
             <Bot className="w-7 h-7 sm:w-8 sm:h-8" />
-            <span className="absolute -top-1 -right-1 w-4 h-4 bg-emerald-400 rounded-full border-2 border-white animate-pulse" />
           </motion.button>
         )}
       </AnimatePresence>

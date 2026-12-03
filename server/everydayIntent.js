@@ -295,9 +295,10 @@ export function resolveEverydayIntent(userQuery, priorUserText = '', priorAssist
     return { ...base, situation: 'bank_fraud_deduction', retrievalQuery: RETRIEVAL_PHRASE.bank_fraud_deduction };
   }
 
-  // Admission cancellation
-  const ADMISSION_CANCELLATION = /\b(?:admission|dakhla)\b.*\b(?:cancel\w*|mansookh|mansukh|radd|khatam|reject\w*)\b|\b(?:cancel\w*|mansookh|mansukh|radd|khatam|reject\w*)\b.*\b(?:admission|dakhla)\b|(?:داخلہ\s*منسوخ|منسوخ\s*کر|داخلہ\s*رد)/i;
-  if ((parties.includes('university') || parties.includes('student') || /\b(?:university|college|school|dakhla|admission)\b/i.test(q) || /(?:یونیورسٹی|کالج|داخلہ)/.test(q)) && ADMISSION_CANCELLATION.test(q)) {
+  // Admission cancellation (yield to fee_refund when the citizen is asking about unpaid/refused fee refund)
+  const hasFeeRefundCue = objects.includes('fees') && (has(q, RETURNED) || has(q, WITHHELD) || HELD_BACK_RE.test(q));
+  const ADMISSION_CANCELLATION = /\b(?:admission|dakhla|daakhla|dakhela)\b.*\b(?:cancel\w*|mansookh|mansukh|radd|khatam|reject\w*)\b|\b(?:cancel\w*|mansookh|mansukh|radd|khatam|reject\w*)\b.*\b(?:admission|dakhla|daakhla|dakhela)\b|(?:داخلہ\s*منسوخ|منسوخ\s*کر|داخلہ\s*رد)/i;
+  if (!hasFeeRefundCue && (parties.includes('university') || parties.includes('student') || /\b(?:university|college|school|dakhla|daakhla|dakhela|admission)\b/i.test(q) || /(?:یونیورسٹی|کالج|داخلہ)/.test(q)) && ADMISSION_CANCELLATION.test(q)) {
     return { ...base, situation: 'admission_cancellation', retrievalQuery: RETRIEVAL_PHRASE.admission_cancellation };
   }
 

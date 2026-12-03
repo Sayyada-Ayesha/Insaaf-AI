@@ -370,8 +370,8 @@ export default function LegalAidSection({ initialTab }: { initialTab?: 'director
              {!loadingLawyers && lawyers.length > 0 && (
                <div className="flex items-center gap-2 px-4 py-2 rounded-xl text-[9px] font-bold uppercase tracking-widest bg-gray-50 border border-gray-100">
                  <div className={cn("w-2 h-2 rounded-full", dataSource === 'firestore' ? "bg-emerald-500 animate-pulse" : "bg-amber-400")} />
-                 <span className={cn(dataSource === 'firestore' ? "text-emerald-600" : "text-amber-600")}>
-                   {dataSource === 'firestore' ? `${lawyers.length} Records · Live Directory` : `${lawyers.length} Records · Verified Local Directory`}
+                 <span className={cn(dataSource === 'firestore' ? "text-emerald-600" : "text-amber-700")}>
+                   {dataSource === 'firestore' ? `${lawyers.length} Records · Live Directory` : `${lawyers.length} Records · Sample Public Reference Directory`}
                  </span>
                </div>
              )}
@@ -397,30 +397,42 @@ export default function LegalAidSection({ initialTab }: { initialTab?: 'director
                  </div>
                  <h4 className="text-xl font-bold text-gray-900">
                    {searchQuery.trim()
-                     ? (currentLang === 'roman_urdu' ? "Aap ki talaash se koi verified profile nahi mili." : "No verified profiles match your search.")
-                     : `No verified profiles currently available for ${selectedCity}.`}
+                     ? (currentLang === 'roman_urdu' ? "Aap ki talaash se koi advocate profile nahi mili." : "No advocate profiles match your search.")
+                     : `No advocate profiles currently available for ${selectedCity}.`}
                  </h4>
                  <p className="text-sm text-gray-500 max-w-md mx-auto leading-relaxed font-medium">
                    {searchQuery.trim()
                      ? (currentLang === 'roman_urdu'
-                         ? `Official public directory mein "${searchQuery.trim()}"${selectedCity !== "All Cities" ? ` ${selectedCity} mein` : ""} koi verified advocate profile nahi mili. Naam, specialization, shehar ya bar council se dobara talaash karein.`
-                         : `No verified advocate profiles matched "${searchQuery.trim()}"${selectedCity !== "All Cities" ? ` in ${selectedCity}` : ""} in the official public directory. Try a name, specialization, city or bar council.`)
+                         ? `Directory mein "${searchQuery.trim()}"${selectedCity !== "All Cities" ? ` ${selectedCity} mein` : ""} koi advocate profile nahi mili. Naam, specialization, shehar ya bar council se dobara talaash karein.`
+                         : `No advocate profiles matched "${searchQuery.trim()}"${selectedCity !== "All Cities" ? ` in ${selectedCity}` : ""} in the public reference directory. Try a name, specialization, city or bar council.`)
                      : selectedCity !== "All Cities"
-                       ? `No verified advocate profiles were found for ${selectedCity} in the official public directory.`
+                       ? `No advocate profiles were found for ${selectedCity} in the directory.`
                        : (currentLang === 'roman_urdu' ? "Aap ke search filters se koi advocate profile nahi mili." : "No advocate profiles match your search filters.")}
                  </p>
                </div>
              ) : (
                <div className="grid gap-6">
-                 {filteredLawyers.map((lawyer) => (
+                 {filteredLawyers.map((lawyer) => {
+                   const isVerifiedBadge = dataSource === 'firestore' && lawyer.verifiedStatus === 'Verified';
+                   const badgeLabel = isVerifiedBadge
+                     ? 'Verified'
+                     : (lawyer.verifiedStatus && lawyer.verifiedStatus !== 'Verified'
+                         ? lawyer.verifiedStatus
+                         : 'Public Reference (Unverified)');
+                   return (
                    <motion.div layout key={lawyer.id} className="bg-white rounded-[3rem] p-10 border border-gray-100 shadow-xl flex flex-col sm:flex-row items-center gap-10 group hover:border-[#01411C]/20 transition-all">
                       <img src={lawyer.img || "https://api.dicebear.com/7.x/initials/svg?seed=" + (lawyer.fullName || lawyer.name)} alt={lawyer.fullName || lawyer.name} className="w-24 h-24 rounded-3xl object-cover bg-gray-50 border border-gray-100" />
                       <div className="flex-1 space-y-2 text-center sm:text-left">
                          <div className="flex flex-wrap items-center gap-2 justify-center sm:justify-start">
                            <h4 className="text-2xl font-black text-gray-900 group-hover:text-[#01411C] transition-colors">{lawyer.fullName || lawyer.name}</h4>
-                           <span className="px-3 py-1 bg-emerald-50 text-[#01411C] text-[9px] font-black uppercase tracking-widest rounded-full border border-emerald-100 flex items-center gap-1">
-                             <CheckCircle2 className="w-3 h-3 text-[#01411C]" />
-                             {lawyer.verifiedStatus || "Verified Public Record"}
+                           <span className={cn(
+                             "px-3 py-1 text-[9px] font-black uppercase tracking-widest rounded-full border flex items-center gap-1",
+                             isVerifiedBadge
+                               ? "bg-emerald-50 text-[#01411C] border-emerald-100"
+                               : "bg-amber-50 text-amber-800 border-amber-200"
+                           )}>
+                             <CheckCircle2 className={cn("w-3 h-3", isVerifiedBadge ? "text-[#01411C]" : "text-amber-600")} />
+                             {badgeLabel}
                            </span>
                          </div>
                          <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">
@@ -458,7 +470,8 @@ export default function LegalAidSection({ initialTab }: { initialTab?: 'director
                          )}
                       </div>
                    </motion.div>
-                 ))}
+                   );
+                 })}
                </div>
              )}
           </motion.div>

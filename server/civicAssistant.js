@@ -277,7 +277,7 @@ const SERVICES = {
 
   municipal_complaint: {
     level: 'Local',
-    keywords: ['streetlight', 'street light', 'garbage', 'kachra', 'trash', 'water supply', 'pani', 'leakage', 'road', 'sarak', 'pothole', 'gadda', 'drain', 'naali', 'sewer', 'sewage', 'rasore', 'cleanliness', 'safai', 'encroachment', 'qabza', 'municipal', 'union council', 'park', 'footpath', 'سڑک', 'کوڑا', 'پانی', 'نالی', 'سیوریج', 'صفائی', 'قبضہ', 'اسٹریٹ لائٹ'],
+    keywords: ['streetlight', 'street light', 'garbage', 'kachra', 'koora', 'trash', 'water supply', 'pani', 'paani', 'leakage', 'road', 'sarak', 'sadak', 'gali', 'pothole', 'gadda', 'drain', 'naali', 'sewer', 'sewage', 'rasore', 'cleanliness', 'safai', 'encroachment', 'qabza', 'municipal', 'union council', 'park', 'footpath', 'سڑک', 'کوڑا', 'پانی', 'نالی', 'سیوریج', 'صفائی', 'قبضہ', 'اسٹریٹ لائٹ'],
     label: { en: 'Municipal / local civic service complaint', roman_urdu: 'Municipal / local civic service ki shikayat', ur: 'بلدیاتی / مقامی شہری خدمت کی شکایت' },
     authority: {
       en: 'Municipal corporation / union council / district administration responsible for the area (for Sindh, the Local Government Department oversees local bodies)',

@@ -1,32 +1,40 @@
 # ============================================================================
-# INSAaf AI — production image.
-# Single cloud service: the Express server serves the built frontend (dist/)
-# AND the /api. The INSAaf owned model (corpus + composer in server/) runs
-# server-side here — never on the user's device — and makes NO external LLM
-# call at runtime (AI_PROVIDER=insaaf, runtimeExternalLLMCalls=NONE).
+# INSAaf AI — Cloud Run & Docker production image.
+# Single cloud service: Express serves the built Vite frontend (dist/) AND /api.
+# Uses node:20-slim (Debian glibc) for native binary compatibility (sharp / onnx)
+# and npm install (no package-lock.json in repository).
 # ============================================================================
 
 # ---- Stage 1: build the React/Vite frontend into dist/ ----
-FROM node:20-alpine AS build
+FROM node:20-slim AS build
 WORKDIR /app
-COPY package*.json ./
-RUN npm ci
-# Source + the public Firebase web config (imported by src/lib/firebase.ts).
+COPY package.json ./
+RUN npm install --no-audit --no-fund
 COPY . .
 RUN npm run build
 
 # ---- Stage 2: lean runtime — production deps + server + RAG corpus + dist ----
-FROM node:20-alpine AS runtime
+FROM node:20-slim AS runtime
 ENV NODE_ENV=production
+ENV PORT=8080
+ENV HF_CACHE_DIR=/tmp/hf-cache
 WORKDIR /app
-COPY package*.json ./
-RUN npm ci --omit=dev
-# Backend (owned-model composer, RAG engine, doc model, providers) + corpus.
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
+COPY package.json ./
+RUN npm install --omit=dev --no-audit --no-fund
+
+# Backend, Pakistani legal RAG corpus, public Firebase web config, and built SPA.
 COPY server ./server
 COPY rag ./rag
-# The built frontend served by Express (express.static + SPA fallback).
+COPY firebase-applet-config.json ./
 COPY --from=build /app/dist ./dist
-# Runtime secrets/config (AI_PROVIDER, APP_URL, PORT, optional provider keys)
-# are injected by the platform as environment variables — never baked in.
-EXPOSE 3001
+
+RUN chown -R node:node /app
+USER node
+
+EXPOSE 8080
 CMD ["node", "server/index.js"]

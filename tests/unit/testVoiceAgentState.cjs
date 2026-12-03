@@ -47,7 +47,8 @@ const JARGON = /\bRAG\b|evidence gate|corrective|verdict|confidence|score|provid
 
   let M = null;
   try {
-    execSync('node_modules\\.bin\\esbuild.cmd src/lib/voiceAgentState.ts --format=esm --platform=node --outfile="' + OUT + '"',
+    const esbuildBin = path.join(ROOT, 'node_modules', '.bin', process.platform === 'win32' ? 'esbuild.cmd' : 'esbuild');
+    execSync(`"${esbuildBin}" src/lib/voiceAgentState.ts --format=esm --platform=node --outfile="${OUT}"`,
       { cwd: ROOT, stdio: 'pipe' });
     M = await import(pathToFileURL(OUT).href);
     record('C.0 real voiceAgentState.ts compiled with esbuild and imported',
